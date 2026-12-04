@@ -163,3 +163,14 @@ export function abilityIconsQuery(ids: readonly number[]): string {
   const fields = ids.map((id) => `a${id}: ability(id: ${Math.trunc(id)}) { id icon }`).join("\n    ");
   return `query AbilityIcons {\n  gameData {\n    ${fields}\n  }\n}`;
 }
+
+/**
+ * Raid damage taken over the fight (milestone 11 extra: damage-taken curve).
+ * graph() returns a JSON scalar; see tests/fixtures/damage-graph.json.
+ */
+export const DAMAGE_GRAPH_QUERY = /* GraphQL */ `
+query DamageGraph($code: String!, $fid: Int!, $start: Float!, $end: Float!) {
+  reportData { report(code: $code) {
+    graph(fightIDs: [$fid], dataType: DamageTaken, hostilityType: Friendlies, startTime: $start, endTime: $end)
+  } }
+}`;

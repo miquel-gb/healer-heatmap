@@ -23,5 +23,5 @@ La especificación completa está en SPEC.md: léela antes de cada hito.
 - pnpm build          # gen-catalogs + vite build into dist/
 - pnpm typecheck      # Workers + web tsconfigs
 - pnpm test
-- pnpm tools ping | measure-cost | rankings | kill | casts | boss-events | discover-cds | discover-boss-abilities
+- pnpm tools ping | measure-cost | rankings | kill | casts | boss-events | discover-cds | discover-boss-abilities | damage-graph
 - pnpm db:migrate     # aplica migrations/ a D1 local o remoto

@@ -17,6 +17,7 @@ import { SOURCE_QUERY } from "../../src/server/steps/bossEvents";
 import type { WclClient } from "../../src/server/wcl/client";
 import { sqliteD1 } from "../helpers/sqliteD1";
 import iconsFx from "../fixtures/ability-icons.json";
+import damageFx from "../fixtures/damage-graph.json";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { parse } from "yaml";
@@ -26,7 +27,7 @@ const page1 = rankingsFx.worldData.encounter.fightRankings;
 const cds = buildCdCatalog(parse(readFileSync(resolve(__dirname, "../../config/cds.yaml"), "utf8")));
 const boss3470 = buildBossCatalog(parse(readFileSync(resolve(__dirname, "../../config/bosses/3470.yaml"), "utf8")));
 
-type Kind = "zones" | "rankings" | "fight" | "casts" | "boss" | "icons";
+type Kind = "zones" | "rankings" | "fight" | "casts" | "boss" | "icons" | "damage";
 const kindOf = (q: string): Kind =>
   q.includes("query ZonesAndClasses") ? "zones"
   : q.includes("query Rankings") ? "rankings"
@@ -34,6 +35,7 @@ const kindOf = (q: string): Kind =>
   : q.includes("query Casts") ? "casts"
   : q.includes("query BossEvents") ? "boss"
   : q.includes("query AbilityIcons") ? "icons"
+  : q.includes("query DamageGraph") ? "damage"
   : (() => { throw new Error(`unexpected query ${q.slice(0, 40)}`); })();
 
 const castsPage = (fx: { pages?: unknown[] } | unknown) => {
@@ -79,6 +81,8 @@ function fakeWcl(o: FakeOpts = {}) {
         return { data: castsPage(o.other?.has(code) ? castsOtherFx : castsFx), rateLimit: null };
       case "icons":
         return { data: iconsFx, rateLimit: null };
+      case "damage":
+        return { data: damageFx.graph, rateLimit: null };
       case "boss": {
         const source = Object.entries(SOURCE_QUERY).find(([, s]) => s.dataType === vars.dataType)![0];
         return { data: (bossFx.pages as Record<string, unknown[]>)[source]![0], rateLimit: null };
@@ -134,6 +138,9 @@ describe("loadBoss", () => {
     expect(r.casts.length).toBe(5 * 4);
     expect(r.bossEvents.length).toBeGreaterThan(5 * 10);
     expect(r.kills.every((k) => k.boss && k.phases[0]![1] === 0)).toBe(true);
+    // + one damage-taken graph per kill
+    expect(w.calls.filter((c) => c === "damage")).toHaveLength(5);
+    expect(r.kills.every((k) => k.dmg?.v.length === 241)).toBe(true);
   });
 
   it("indices are consistent: each cast's spell belongs to the healer slot's spec", async () => {
@@ -169,7 +176,7 @@ describe("loadBoss", () => {
     fresh.rankings.unshift({ ...fresh.rankings[0]!, report: { ...fresh.rankings[0]!.report, code: "NEWKILL000000001", fightID: 7 } });
     const w2 = fakeWcl({ rankings: () => fresh });
     const r = await loadBoss(deps(db, w2.client), q({ refresh: "1" }));
-    expect(w2.calls).toEqual(["rankings", "fight", "casts", "boss", "boss"]);
+    expect(w2.calls).toEqual(["rankings", "fight", "casts", "boss", "boss", "damage"]);
     expect(r.kills[0]!.code).toBe("NEWKILL000000001");
     expect(r.kills).toHaveLength(5);
   });

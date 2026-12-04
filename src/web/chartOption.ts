@@ -1,8 +1,11 @@
 /**
  * ECharts option for the boss view (SPEC §8): three stacked grids sharing the
  * time axis and the zoom — phase bands, boss abilities (n-th use at its median
- * with a p25–p75 bar) and the CD heatmap (one row per CD, grouped by spec).
+ * with a p25–p75 bar), the raid damage-taken curve (optional) and the CD
+ * heatmap (one row per CD, grouped by spec). The damage grid is the 4th grid
+ * (index 3) but sits between the boss abilities and the heatmap.
  */
+import { fmtDps, type DamageBin } from "../shared/damage";
 import type { BossResponse } from "../shared/schema";
 import { abilityIconUrl, classIconUrl } from "./iconUrls";
 import {
@@ -26,6 +29,7 @@ const ICON = 18;
 const PHASE_H = 26;
 const ROW_H = 20;
 const ABILITY_H = 20;
+const DAMAGE_H = 64;
 const GAP = 14;
 const TOP = 34;
 const BOTTOM = 56;
@@ -40,6 +44,7 @@ export const C = {
   grid: "#2c2f36",
   axis: "#3a3e46",
   boss: "#ff6b6b",
+  damage: "#ffa94d",
   cast: "#74c0fc",
   link: "#74c0fc",
   phaseA: "#1f3b2b",
@@ -67,6 +72,8 @@ export interface ChartInput {
   heatmap: Heatmap;
   phases: PhaseBand[];
   tracks: AbilityTrack[];
+  /** Raid damage taken per bin; absent or empty = no damage grid. */
+  damage?: DamageBin[];
 }
 
 export interface ChartLayout {
@@ -79,8 +86,13 @@ export function chartLayout(x: ChartInput): ChartLayout {
   const rows = Math.max(1, x.heatmap.rows.length);
   const g0 = { top: TOP, height: PHASE_H };
   const g1 = { top: g0.top + g0.height + GAP, height: abilities * ABILITY_H };
-  const g2 = { top: g1.top + g1.height + GAP, height: rows * ROW_H };
-  return { height: g2.top + g2.height + BOTTOM, grids: [g0, g1, g2] };
+  if (!x.damage?.length) {
+    const g2 = { top: g1.top + g1.height + GAP, height: rows * ROW_H };
+    return { height: g2.top + g2.height + BOTTOM, grids: [g0, g1, g2] };
+  }
+  const g3 = { top: g1.top + g1.height + GAP, height: DAMAGE_H };
+  const g2 = { top: g3.top + g3.height + GAP, height: rows * ROW_H };
+  return { height: g2.top + g2.height + BOTTOM, grids: [g0, g1, g2, g3] };
 }
 
 export type RenderApi = {
@@ -159,7 +171,11 @@ export function buildChartOption(x: ChartInput): Record<string, unknown> {
     if (url) bossRich[`b${i}`] = { backgroundColor: { image: url }, width: 16, height: 16, borderRadius: 3 };
   });
   const grids = layout.grids.map((g) => ({ left: LABEL_WIDTH, right: 24, top: g.top, height: g.height }));
-  const xAxis = [0, 1, 2].map((i) => timeXAxis(axis, i, i === 2));
+  const damage = x.damage ?? [];
+  const hasDamage = layout.grids.length > 3;
+  const gridIdx = layout.grids.map((_, i) => i);
+  const xAxis = gridIdx.map((i) => timeXAxis(axis, i, i === 2));
+  const dmgMax = Math.max(1, ...damage.map((d) => d.p75));
   const yAxis = [
     { type: "category", gridIndex: 0, data: ["Phases"], axisTick: { show: false }, ...darkCategoryAxis },
     {
@@ -199,6 +215,26 @@ export function buildChartOption(x: ChartInput): Record<string, unknown> {
         },
       },
     },
+    ...(hasDamage
+      ? [
+          {
+            type: "value",
+            gridIndex: 3,
+            min: 0,
+            max: dmgMax,
+            splitNumber: 2,
+            name: "Raid damage taken",
+            nameLocation: "middle",
+            nameRotate: 0,
+            nameGap: 62,
+            nameTextStyle: { color: C.damage, align: "right", width: LABEL_WIDTH - 80, overflow: "break" },
+            axisLine: { show: false },
+            axisTick: { show: false },
+            axisLabel: { color: C.muted, fontSize: 10, formatter: (v: number) => (v ? fmtDps(v) : "") },
+            splitLine: { lineStyle: { color: C.grid } },
+          },
+        ]
+      : []),
   ];
 
   const phaseData = phases.map((p, i) => [p.median, i, p.end, p.p25, p.p75]);
@@ -213,7 +249,7 @@ export function buildChartOption(x: ChartInput): Record<string, unknown> {
     xAxis,
     yAxis,
     axisPointer: { link: [{ xAxisIndex: "all" }] },
-    dataZoom: timeDataZoom(axis, [0, 1, 2]),
+    dataZoom: timeDataZoom(axis, gridIdx),
     visualMap: {
       type: "continuous",
       seriesIndex: 2,
@@ -237,8 +273,12 @@ export function buildChartOption(x: ChartInput): Record<string, unknown> {
       ...darkTooltip,
       extraCssText: "max-width: 380px; white-space: normal;",
       // axis-triggered calls (shared cursor between connected charts) carry an array: no tooltip
-      formatter: (p: { seriesIndex: number; value?: number[] } | unknown[]) =>
-        Array.isArray(p) || !Array.isArray(p.value) ? "" : tooltip(x, p.seriesIndex, p.value),
+      formatter: (p: { seriesIndex: number; seriesName?: string; value?: number[] } | unknown[]) =>
+        Array.isArray(p) || !Array.isArray(p.value)
+          ? ""
+          : p.seriesName === "damage"
+            ? damageTooltip(x, p.value)
+            : tooltip(x, p.seriesIndex, p.value),
     },
     series: [
       {
@@ -400,8 +440,60 @@ export function buildChartOption(x: ChartInput): Record<string, unknown> {
           return { type: "circle", shape: { cx: xm, cy: yc, r: 5 }, style: { fill: "#ffd43b", stroke: "#1a1b1e", lineWidth: 1.5 } };
         },
       },
+      ...(hasDamage ? [damageSeries(damage)] : []),
     ],
   };
+}
+
+/**
+ * Raid damage taken per bin: mean (solid) over a p25–p75 band, one column per
+ * bin; the whole column height is hoverable.
+ */
+function damageSeries(damage: DamageBin[]) {
+  return {
+    id: "damage",
+    type: "custom",
+    name: "damage",
+    xAxisIndex: 3,
+    yAxisIndex: 3,
+    data: damage.map((d) => [d.from, d.mean, d.to, d.p25, d.p75, d.kills, d.bin]),
+    encode: { x: [0, 2], y: [1, 4] },
+    renderItem: (params: RenderParams, api: RenderApi) => {
+      const cs = params.coordSys;
+      const [x0, yMean] = api.coord([api.value(0), api.value(1)]);
+      const [x1, y0] = api.coord([api.value(2), 0]);
+      const [, y25] = api.coord([0, api.value(3)]);
+      const [, y75] = api.coord([0, api.value(4)]);
+      const w = x1 - x0 - 1;
+      const col = clip(x0, cs.y, w, cs.height, cs);
+      if (!col) return null;
+      const band = clip(x0, y75, w, Math.max(1, y25 - y75), cs);
+      const bar = clip(x0, yMean, w, y0 - yMean, cs);
+      return {
+        type: "group",
+        children: [
+          { type: "rect", shape: col, style: { fill: "rgba(0,0,0,0)" } },
+          ...(band ? [{ type: "rect", shape: band, style: { fill: "rgba(255,169,77,0.16)" } }] : []),
+          ...(bar ? [{ type: "rect", shape: bar, style: { fill: "rgba(255,169,77,0.55)" } }] : []),
+          ...(bar ? [{ type: "line", shape: { x1: bar.x, y1: yMean, x2: bar.x + bar.width, y2: yMean }, style: { stroke: C.damage, lineWidth: 1.5 } }] : []),
+        ],
+      };
+    },
+  };
+}
+
+function damageTooltip(x: ChartInput, v: number[]): string {
+  const axis = x.heatmap.axis;
+  const [from, mean, to, p25, p75, kills] = v as [number, number, number, number, number, number];
+  const near = usesNear(x.tracks, from, to, axis.nearWindow)
+    .map((u) => `${ordinal(u.nth)} ${esc(u.name)} ≈ ${axis.fmtLong(u.median)}`)
+    .join("<br/>");
+  return (
+    `<b style="color:${C.damage}">Raid damage taken</b><br/>` +
+    `${axis.fmtLong(from)} – ${axis.fmt(to)}: <b>${fmtDps(mean)}/s</b> on average<br/>` +
+    `<span style="color:${C.muted}">p25–p75 ${fmtDps(p25)}–${fmtDps(p75)}/s · ${kills} kills</span>` +
+    (near ? `<div style="margin-top:6px;color:${C.boss}">Boss (±5 s):<br/>${near}</div>` : "")
+  );
 }
 
 /** "Invoke Yu'lon, the Jade Serpent" → "Invoke Yu'lon, the Jade…" */

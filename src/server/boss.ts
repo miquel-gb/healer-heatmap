@@ -10,7 +10,7 @@ import type { BossCatalog } from "../shared/bossCatalog";
 import type { CdCatalog } from "../shared/cdCatalog";
 import { canonicalCompFilter, parseCompFilter } from "../shared/compFilter";
 import { inferCompMode, matchComposition, specLabel } from "../shared/composition";
-import type { BossQuery, BossResponse, KillBossEvent, KillCast, KillDetail, RankingEntry } from "../shared/schema";
+import type { BossQuery, BossResponse, KillBossEvent, KillCast, KillDamage, KillDetail, RankingEntry } from "../shared/schema";
 import { BudgetExhaustedError } from "./budget";
 import {
   acquireLock,
@@ -27,6 +27,7 @@ import {
 } from "./cache";
 import { ensureBossEvents } from "./steps/bossEvents";
 import { ensureKillCasts } from "./steps/casts";
+import { ensureKillDamage } from "./steps/damage";
 import { ensureKillDetails, killKey, rankingToRef } from "./steps/fight";
 import { ensureIcons, type IconMap } from "./steps/icons";
 import { fetchRankings } from "./steps/rankings";
@@ -173,6 +174,11 @@ export async function loadBoss(deps: BossDeps, q: BossQuery): Promise<BossRespon
       concurrency: deps.concurrency,
     });
     partial ||= boss.partial;
+    // Raid damage-taken curve (cosmetic: a kill without it is still shown)
+    const damage = partial
+      ? { damage: new Map<string, KillDamage>(), partial: true }
+      : await ensureKillDamage(deps.db, client(), withCasts.map((m) => m.kill), { concurrency: deps.concurrency });
+    partial ||= damage.partial;
     if (boss.noCatalog) warnings.push(`No boss ability catalog for encounter ${q.encounter} (config/bosses).`);
 
     if (partial) warnings.push("WCL points ran out: partial result. Load again later to complete it.");
@@ -200,6 +206,7 @@ export async function loadBoss(deps: BossDeps, q: BossQuery): Promise<BossRespon
       kills: withCasts,
       casts: casts.casts,
       bossEvents: boss.events,
+      damage: damage.damage,
       meta: {
         rankingFetchedAt: new Date(ranking.fetchedAt).toISOString(),
         rankingSource,
@@ -231,6 +238,8 @@ interface BuildInput {
   kills: Array<{ entry: RankingEntry; kill: KillDetail }>;
   casts: ReadonlyMap<string, KillCast[]>;
   bossEvents: ReadonlyMap<string, KillBossEvent[]>;
+  /** Damage-taken curve per kill (optional). */
+  damage?: ReadonlyMap<string, KillDamage>;
   meta: Omit<BossResponse["meta"], "metric" | "filter" | "mode" | "top" | "region">;
   now: number;
 }
@@ -261,6 +270,7 @@ export function buildResponse(x: BuildInput): BossResponse {
   x.kills.forEach(({ entry, kill }, k) => {
     const slot = new Map(kill.healers.map((h, i) => [h.actorId, i]));
     const ev = x.bossEvents.get(killKey(kill));
+    const dmg = x.damage?.get(killKey(kill));
     kills.push({
       code: kill.code,
       fid: kill.fightId,
@@ -273,6 +283,7 @@ export function buildResponse(x: BuildInput): BossResponse {
       names: kill.healers.map((h) => h.name),
       phases: kill.phases.map((p) => [p.id, p.startMs] as [number, number]),
       boss: !!ev,
+      ...(dmg?.dtps.length ? { dmg: { t0: dmg.t0Ms, step: dmg.stepMs, v: dmg.dtps } } : {}),
     });
     for (const c of x.casts.get(killKey(kill)) ?? []) {
       const h = slot.get(c.actorId);

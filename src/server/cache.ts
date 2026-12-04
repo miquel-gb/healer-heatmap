@@ -3,7 +3,7 @@
  * "kill" level (kills + kill_healers).
  */
 import { sortHealers } from "../shared/composition";
-import type { KillBossEvent, KillCast, KillDetail, KillHealer, KillPhase, PhaseInfo, RankingEntry } from "../shared/schema";
+import type { KillBossEvent, KillCast, KillDamage, KillDetail, KillHealer, KillPhase, PhaseInfo, RankingEntry } from "../shared/schema";
 
 export interface MetaRow<T> {
   value: T;
@@ -459,6 +459,35 @@ export async function getRecentFailures(
       .bind(now, ...chunk)
       .all<{ report_code: string; fight_id: number }>();
     for (const r of rows.results) out.add(`${r.report_code}#${r.fight_id}`);
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- damage taken
+
+/** Stores a kill's damage-taken curve (replaces any previous one). */
+export async function putKillDamage(db: D1Database, kill: { code: string; fightId: number }, d: KillDamage): Promise<void> {
+  await db
+    .prepare("INSERT OR REPLACE INTO kill_damage (report_code, fight_id, t0_ms, step_ms, dtps_json) VALUES (?, ?, ?, ?, ?)")
+    .bind(kill.code, kill.fightId, d.t0Ms, d.stepMs, JSON.stringify(d.dtps))
+    .run();
+}
+
+/** Stored damage curves of the given kills ("code#fightId"); kills without one are absent. */
+export async function getKillDamage(db: D1Database, refs: ReadonlyArray<{ code: string; fightId: number }>): Promise<Map<string, KillDamage>> {
+  const wanted = new Set(refs.map((r) => `${r.code}#${r.fightId}`));
+  const codes = [...new Set(refs.map((r) => r.code))];
+  const out = new Map<string, KillDamage>();
+  for (let i = 0; i < codes.length; i += IN_CHUNK) {
+    const chunk = codes.slice(i, i + IN_CHUNK);
+    const rows = await db
+      .prepare(`SELECT report_code, fight_id, t0_ms, step_ms, dtps_json FROM kill_damage WHERE report_code IN (${chunk.map(() => "?").join(", ")})`)
+      .bind(...chunk)
+      .all<{ report_code: string; fight_id: number; t0_ms: number; step_ms: number; dtps_json: string }>();
+    for (const r of rows.results) {
+      const key = `${r.report_code}#${r.fight_id}`;
+      if (wanted.has(key)) out.set(key, { t0Ms: r.t0_ms, stepMs: r.step_ms, dtps: JSON.parse(r.dtps_json) as number[] });
+    }
   }
   return out;
 }

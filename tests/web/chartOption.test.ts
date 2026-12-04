@@ -42,3 +42,22 @@ describe("heatmap helpers", () => {
     expect(shorten("Tranquility", 24)).toBe("Tranquility");
   });
 });
+
+describe("damage track", () => {
+  it("adds a 4th grid between the boss abilities and the heatmap only when there is damage", async () => {
+    const { damageCurve } = await import("../../src/shared/damage");
+    const { buildChartOption } = await import("../../src/web/chartOption");
+    const x = input();
+    expect(chartLayout(x).grids).toHaveLength(3);
+    x.r.kills[0]!.dmg = { t0: 0, step: 1000, v: Array(100).fill(1000) };
+    const withDmg = { ...x, damage: damageCurve(x.r, x.heatmap.axis) };
+    const [, g1, g2, g3] = chartLayout(withDmg).grids;
+    expect(g3!.top).toBeGreaterThan(g1!.top + g1!.height);
+    expect(g2!.top).toBeGreaterThan(g3!.top + g3!.height);
+    const opt = buildChartOption(withDmg) as { series: Array<{ id?: string; xAxisIndex?: number }>; xAxis: unknown[] };
+    expect(opt.xAxis).toHaveLength(4);
+    expect(opt.series.at(-1)).toMatchObject({ id: "damage", xAxisIndex: 3 });
+    // series indices before it are unchanged (visualMap targets series 2 = heatmap)
+    expect((opt.series[2] as { name?: string }).name).toBe("heatmap");
+  });
+});

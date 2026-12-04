@@ -3,6 +3,7 @@ import { Fragment, type ReactNode, useMemo, useState } from "react";
 import { cdAssociations, DEFAULT_ASSOC_WINDOW } from "../../shared/analysis";
 import type { BossResponse } from "../../shared/schema";
 import { buildTimeAxis, type TimeMode } from "../../shared/timeAxis";
+import { damageCurve, killsWithDamage } from "../../shared/damage";
 import { abilityTracks, buildHeatmap, fmtTime, killUrl, orderKills, phaseBands, type KillOrder } from "../../shared/timeline";
 import { abilityIconUrl } from "../iconUrls";
 import type { BlockId, Layout } from "../layout";
@@ -30,6 +31,7 @@ interface Props {
 
 export function BossView({ r, savedAt, binS, order, timeMode, layout, onIncludeMode }: Props) {
   const [showHidden, setShowHidden] = useState(false);
+  const [showDamage, setShowDamage] = useState(true);
   const [hoverKill, setHoverKill] = useState<number | null>(null);
   const [stripSpell, setStripSpell] = useState<number | null>(null);
   const [stripAbility, setStripAbility] = useState<number | null | undefined>(undefined);
@@ -38,7 +40,9 @@ export function BossView({ r, savedAt, binS, order, timeMode, layout, onIncludeM
   const phases = useMemo(() => phaseBands(r, axis), [r, axis]);
   const allTracks = useMemo(() => abilityTracks(r, axis), [r, axis]);
   const tracks = useMemo(() => allTracks.filter((t) => showHidden || t.show), [allTracks, showHidden]);
-  const chartInput = useMemo(() => ({ r, heatmap, phases, tracks }), [r, heatmap, phases, tracks]);
+  const withDamage = useMemo(() => killsWithDamage(r), [r]);
+  const damage = useMemo(() => (showDamage && withDamage ? damageCurve(r, axis) : []), [r, axis, showDamage, withDamage]);
+  const chartInput = useMemo(() => ({ r, heatmap, phases, tracks, damage }), [r, heatmap, phases, tracks, damage]);
   const kills = useMemo(() => orderKills(r, order), [r, order]);
 
   // Boss abilities that happened in these kills and are shown
@@ -192,12 +196,21 @@ export function BossView({ r, savedAt, binS, order, timeMode, layout, onIncludeM
             </Text>
           </div>
           {n > 0 && (
-            <Checkbox
-              size="xs"
-              checked={showHidden}
-              onChange={(e) => setShowHidden(e.currentTarget.checked)}
-              label={`Hidden boss abilities (${allTracks.length - allTracks.filter((t) => t.show).length})`}
-            />
+            <Stack gap={6}>
+              <Checkbox
+                size="xs"
+                checked={showHidden}
+                onChange={(e) => setShowHidden(e.currentTarget.checked)}
+                label={`Hidden boss abilities (${allTracks.length - allTracks.filter((t) => t.show).length})`}
+              />
+              <Checkbox
+                size="xs"
+                checked={showDamage && withDamage > 0}
+                disabled={!withDamage}
+                onChange={(e) => setShowDamage(e.currentTarget.checked)}
+                label={withDamage ? `Raid damage taken (${withDamage} kills)` : "Raid damage taken (update the boss to get it)"}
+              />
+            </Stack>
           )}
         </Group>
         {(n < m.top || (n > 0 && n < 10) || m.warnings.length > 0) && (

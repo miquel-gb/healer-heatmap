@@ -147,6 +147,15 @@ export const BossQuery = z.object({
 export type BossQuery = z.infer<typeof BossQuery>;
 
 /** GET /api/boss response (SPEC §5): compact, with indices instead of repeated strings. */
+/** Raid damage-taken curve of a kill (WCL graph, DamageTaken "Total" series). */
+export interface KillDamage {
+  /** First sample, ms after the pull; samples every stepMs. */
+  t0Ms: number;
+  stepMs: number;
+  /** Damage taken per second (WCL smooths it); [] = WCL returned no data. */
+  dtps: number[];
+}
+
 export const BossResponse = z.object({
   encounter: z.object({ id: z.number().int(), name: z.string(), difficulty: z.number().int() }),
   generatedAt: z.string(),
@@ -175,6 +184,8 @@ export const BossResponse = z.object({
       names: z.array(z.string()), // healer name per slot
       phases: z.array(z.tuple([z.number().int(), z.number()])), // [phaseId, startMs]
       boss: z.boolean(), // boss events available for this kill
+      /** Raid damage taken per second, sampled every `step` ms from `t0` ms after the pull (absent: not loaded). */
+      dmg: z.object({ t0: z.number(), step: z.number(), v: z.array(z.number()) }).optional(),
     }),
   ),
   /** [killIdx, healerSlotIdx, spellIdx, tMs] */
