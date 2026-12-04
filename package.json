@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "tsx src/tools/index.ts gen-catalogs && vite build && wrangler pages dev",
     "dev:web": "vite",
+    "start": "node scripts/start.mjs",
+    "app": "electron launcher/main.mjs",
     "build": "tsx src/tools/index.ts gen-catalogs && vite build",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -29,6 +31,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "electron": "^45.6.1",
     "fake-indexeddb": "^6.2.8",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",

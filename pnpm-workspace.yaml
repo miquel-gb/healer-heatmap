@@ -1,6 +1,7 @@
 allowBuilds:
   esbuild: true
   workerd: true
+  electron: true
 minimumReleaseAgeExclude:
   - '@mantine/core@9.9.0'
   - '@mantine/hooks@9.9.0'

@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'" />
+    <title>Healer heatmap</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: "Segoe UI", system-ui, sans-serif;
+        font-size: 13px;
+      }
+      body {
+        margin: 0;
+        padding: 16px 18px;
+        background: #1a1b1e;
+        color: #c1c2c5;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        height: 100vh;
+        box-sizing: border-box;
+        user-select: none;
+      }
+      h1 {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 600;
+        color: #fff;
+      }
+      .sub {
+        color: #909296;
+        font-size: 12px;
+        margin-top: 2px;
+      }
+      .status {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 10px;
+        border-radius: 6px;
+        background: #25262b;
+        min-height: 20px;
+      }
+      .dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        flex: none;
+        background: #fab005;
+      }
+      .starting .dot {
+        animation: pulse 1s ease-in-out infinite alternate;
+      }
+      .running .dot,
+      .external .dot {
+        background: #40c057;
+      }
+      .stopped .dot {
+        background: #5c5f66;
+      }
+      .error .dot {
+        background: #fa5252;
+      }
+      .error #text {
+        color: #ffa8a8;
+      }
+      @keyframes pulse {
+        to {
+          opacity: 0.3;
+        }
+      }
+      #url {
+        color: #74c0fc;
+        text-decoration: none;
+        font-family: ui-monospace, Consolas, monospace;
+        font-size: 12px;
+      }
+      #url:hover {
+        text-decoration: underline;
+      }
+      .buttons {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      button {
+        font: inherit;
+        border: 0;
+        border-radius: 4px;
+        padding: 6px 12px;
+        background: #373a40;
+        color: #c1c2c5;
+        cursor: pointer;
+      }
+      button:hover:not(:disabled) {
+        background: #42454c;
+      }
+      button.primary {
+        background: #228be6;
+        color: #fff;
+      }
+      button.primary:hover:not(:disabled) {
+        background: #1c7ed6;
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+      .spacer {
+        flex: 1;
+      }
+      .link {
+        background: none;
+        padding: 6px 4px;
+        color: #909296;
+      }
+      .link:hover:not(:disabled) {
+        background: none;
+        color: #c1c2c5;
+      }
+      .link.danger:hover:not(:disabled) {
+        color: #ff8787;
+      }
+      .link.small {
+        font-size: 11px;
+        padding: 0 4px;
+      }
+      .portform {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin-top: 8px;
+      }
+      .portform[hidden] {
+        display: none;
+      }
+      .portform input {
+        width: 80px;
+        font: inherit;
+        padding: 5px 6px;
+        border-radius: 4px;
+        border: 1px solid #373a40;
+        background: #25262b;
+        color: #fff;
+      }
+      .porthint {
+        flex-basis: 100%;
+        font-size: 11px;
+        color: #909296;
+      }
+      .porthint.err {
+        color: #ff8787;
+      }
+      pre {
+        flex: 1;
+        margin: 0;
+        padding: 8px;
+        overflow: auto;
+        background: #101113;
+        border-radius: 6px;
+        font: 11px/1.4 ui-monospace, Consolas, monospace;
+        color: #a6a7ab;
+        white-space: pre-wrap;
+        word-break: break-all;
+        user-select: text;
+      }
+      .note {
+        color: #5c5f66;
+        font-size: 11px;
+      }
+    </style>
+  </head>
+  <body>
+    <div>
+      <h1>Healer heatmap</h1>
+      <div class="sub">
+        Local server · <a id="url" href="#"></a>
+        <button id="portbtn" class="link small" title="Run the server on another port">Change port</button>
+      </div>
+      <form id="portform" class="portform" hidden>
+        <label for="port">Port</label>
+        <input id="port" type="number" min="1024" max="65535" required />
+        <button type="submit" class="primary">Save and restart</button>
+        <button type="button" id="portcancel">Cancel</button>
+        <div class="porthint" id="porthint">
+          Browser settings (guild preset, MRT player names) are saved per address, so they start empty on a new port.
+        </div>
+      </form>
+    </div>
+    <div id="status" class="status starting"><span class="dot"></span><span id="text">Starting…</span></div>
+    <div class="buttons">
+      <button id="open" class="primary" disabled>Open in browser</button>
+      <button id="stop">Stop</button>
+      <button id="restart" title="Restart the server (Shift+click: rebuild the web app too)">Restart</button>
+      <span class="spacer"></span>
+      <button id="cleardb" class="link danger" title="Delete every stored kill and ranking (asks first)">Clear database…</button>
+      <button id="log" class="link">Hide log</button>
+    </div>
+    <pre id="logbox"></pre>
+    <div class="note">Closing this window lets you keep it in the tray or quit (which stops the server).</div>
+    <script src="renderer.js"></script>
+  </body>
+</html>

@@ -4,3 +4,4 @@ dist/
 .dev.vars
 *.log
 .claude/settings.local.json
+.launcher.json

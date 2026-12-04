@@ -18,6 +18,10 @@ La especificación completa está en SPEC.md: léela antes de cada hito.
 - Trabaja hito a hito (SPEC.md §10): propone plan, implementa, ejecuta tests, resume y para.
 
 ## Comandos
+- pnpm app            # launcher window (Electron): build if changed + migrate + serve on http://healer.localhost:8790
+                      # (port changeable in the window, saved in .launcher.json; also Stop, Clear database, tray)
+                      # + open browser; closing asks tray or quit. Same as "Healer heatmap.cmd" / scripts/create-shortcut.ps1
+- pnpm start          # same launcher in the console (scripts/start.mjs); both share scripts/server.mjs
 - pnpm dev            # gen-catalogs + vite build + wrangler pages dev (D1 local)
 - pnpm dev:web        # Vite dev server only (proxies /api to :8788)
 - pnpm build          # gen-catalogs + vite build into dist/
