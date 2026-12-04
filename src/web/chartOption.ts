@@ -14,6 +14,8 @@ import {
   type PhaseBand,
 } from "../shared/timeline";
 
+export const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+
 export const LABEL_WIDTH = 230;
 const PHASE_H = 26;
 const ROW_H = 20;
@@ -46,49 +48,65 @@ export function chartLayout(x: ChartInput): ChartLayout {
   return { height: g2.top + g2.height + BOTTOM, grids: [g0, g1, g2] };
 }
 
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
-
-type RenderApi = {
+export type RenderApi = {
   value: (dim: number) => number;
   coord: (p: [number, number]) => [number, number];
   size: (p: [number, number]) => [number, number];
   visual: (k: string) => string;
 };
-type RenderParams = { coordSys: { x: number; y: number; width: number; height: number } };
+export type RenderParams = { coordSys: { x: number; y: number; width: number; height: number } };
 
 /** Clips a rectangle to the grid (custom series are not clipped while zooming). */
-function clip(x: number, y: number, w: number, h: number, cs: RenderParams["coordSys"]) {
+export function clip(x: number, y: number, w: number, h: number, cs: RenderParams["coordSys"]) {
   const x0 = Math.max(x, cs.x);
   const x1 = Math.min(x + w, cs.x + cs.width);
   return x1 > x0 ? { x: x0, y, width: x1 - x0, height: h } : null;
 }
 
+/** Shared by the timeline and the strip plot so their zooms stay connected. */
+export function timeXAxis(axis: Heatmap["axis"], gridIndex: number, labels: boolean) {
+  const custom = axis.ticks ? { customValues: axis.ticks } : {};
+  return {
+    type: "value",
+    gridIndex,
+    min: 0,
+    max: axis.max,
+    axisLabel: { show: labels, formatter: (v: number) => axis.fmt(v), hideOverlap: true, ...custom },
+    axisTick: { show: labels, ...custom },
+    splitLine: { show: labels, lineStyle: { color: "#eef1f5" } },
+    axisPointer: { show: true, type: "line", label: { show: labels, formatter: (p: { value: number }) => axis.fmtLong(p.value) } },
+  };
+}
+
+export function timeDataZoom(axis: Heatmap["axis"], xAxisIndex: number[]) {
+  return [
+    { id: "zoomInside", type: "inside", xAxisIndex, filterMode: "none" },
+    { id: "zoomSlider", type: "slider", xAxisIndex, filterMode: "none", bottom: 8, height: 18, labelFormatter: (v: number) => axis.fmtLong(v) },
+  ];
+}
+
+/** Phase band fill (by position in the phase order). */
+export function phaseFill(intermission: boolean, i: number): string {
+  return intermission ? "#fdebd0" : i % 2 ? "#e8f0e3" : "#dbe9d2";
+}
+
 export function buildChartOption(x: ChartInput): Record<string, unknown> {
   const { r, heatmap, phases, tracks } = x;
+  const axis = heatmap.axis;
   const layout = chartLayout(x);
-  const maxS = (heatmap.bins * heatmap.binMs) / 1000;
   const rowLabels = heatmap.rows.map((row) => `${row.spec.replace("-", " ")} · ${row.name}`);
   const grids = layout.grids.map((g) => ({ left: LABEL_WIDTH, right: 24, top: g.top, height: g.height }));
-  const xAxis = [0, 1, 2].map((i) => ({
-    type: "value",
-    gridIndex: i,
-    min: 0,
-    max: maxS,
-    axisLabel: { show: i === 2, formatter: (v: number) => fmtTime(v * 1000) },
-    axisTick: { show: i === 2 },
-    splitLine: { show: i === 2, lineStyle: { color: "#eef1f5" } },
-    axisPointer: { show: true, type: "line", label: { show: i === 2, formatter: (p: { value: number }) => fmtTime(p.value * 1000) } },
-  }));
+  const xAxis = [0, 1, 2].map((i) => timeXAxis(axis, i, i === 2));
   const yAxis = [
     { type: "category", gridIndex: 0, data: ["Phases"], axisTick: { show: false } },
     { type: "category", gridIndex: 1, data: tracks.length ? tracks.map((t) => t.name) : ["(no boss abilities)"], inverse: true, axisTick: { show: false } },
     { type: "category", gridIndex: 2, data: rowLabels, inverse: true, axisTick: { show: false }, axisLabel: { width: LABEL_WIDTH - 12, overflow: "truncate" } },
   ];
 
-  const phaseData = phases.map((p, i) => [p.median / 1000, i, p.end / 1000, p.p25 / 1000, p.p75 / 1000]);
-  const bossData = tracks.flatMap((t, row) => t.uses.map((u) => [u.median / 1000, row, u.p25 / 1000, u.p75 / 1000, u.nth, u.n]));
+  const phaseData = phases.map((p, i) => [p.median, i, p.end, p.p25, p.p75]);
+  const bossData = tracks.flatMap((t, row) => t.uses.map((u, ui) => [u.median, row, u.p25, u.p75, u.nth, ui]));
   const heatData = heatmap.rows.flatMap((row, ri) =>
-    row.cells.map((c) => [(c.bin * heatmap.binMs) / 1000, ri, Math.round(c.pct * 100), ((c.bin + 1) * heatmap.binMs) / 1000, c.bin]),
+    row.cells.map((c) => [axis.bins[c.bin]!.from, ri, Math.round(c.pct * 100), axis.bins[c.bin]!.to, c.bin]),
   );
 
   return {
@@ -97,10 +115,7 @@ export function buildChartOption(x: ChartInput): Record<string, unknown> {
     xAxis,
     yAxis,
     axisPointer: { link: [{ xAxisIndex: "all" }] },
-    dataZoom: [
-      { type: "inside", xAxisIndex: [0, 1, 2], filterMode: "none" },
-      { type: "slider", xAxisIndex: [0, 1, 2], filterMode: "none", bottom: 8, height: 18, labelFormatter: (v: number) => fmtTime(v * 1000) },
-    ],
+    dataZoom: timeDataZoom(axis, [0, 1, 2]),
     visualMap: {
       type: "continuous",
       seriesIndex: 2,
@@ -121,7 +136,9 @@ export function buildChartOption(x: ChartInput): Record<string, unknown> {
       enterable: true,
       confine: true,
       extraCssText: "max-width: 380px; white-space: normal;",
-      formatter: (p: { seriesIndex: number; value: number[] }) => tooltip(x, p.seriesIndex, p.value),
+      // axis-triggered calls (shared cursor between connected charts) carry an array: no tooltip
+      formatter: (p: { seriesIndex: number; value?: number[] } | unknown[]) =>
+        Array.isArray(p) || !Array.isArray(p.value) ? "" : tooltip(x, p.seriesIndex, p.value),
     },
     series: [
       {
@@ -148,9 +165,9 @@ export function buildChartOption(x: ChartInput): Record<string, unknown> {
               {
                 type: "rect",
                 shape: rect,
-                style: { fill: band.intermission ? "#fdebd0" : i % 2 ? "#e8f0e3" : "#dbe9d2", stroke: "#fff" },
+                style: { fill: phaseFill(band.intermission, i), stroke: "#fff" },
               },
-              ...(iqr && i > 0 ? [{ type: "rect", shape: iqr, style: { fill: "rgba(0,0,0,0.18)" } }] : []),
+              ...(iqr && i > 0 && q1 > q0 ? [{ type: "rect", shape: iqr, style: { fill: "rgba(0,0,0,0.18)" } }] : []),
               {
                 type: "text",
                 style: { text: band.name, x: rect.x + 6, y: yc, verticalAlign: "middle", fill: "#333", fontSize: 11, width: Math.max(0, rect.width - 10), overflow: "truncate" },
@@ -203,32 +220,34 @@ export function buildChartOption(x: ChartInput): Record<string, unknown> {
 
 function tooltip(x: ChartInput, series: number, v: number[]): string {
   const { r, heatmap, phases, tracks } = x;
+  const axis = heatmap.axis;
   if (series === 0) {
     const p = phases[v[1]!]!;
-    const iqr = p.n > 1 ? ` (p25–p75 ${fmtTime(p.p25)}–${fmtTime(p.p75)})` : "";
-    return `<b>${esc(p.name)}</b><br/>Starts ≈ ${fmtTime(p.median)}${iqr}<br/>${p.n} kills`;
+    if (axis.mode === "phase") return `<b>${esc(p.name)}</b><br/>${p.n} kills reached it · longest ${fmtTime(p.end - p.median)}`;
+    const iqr = p.n > 1 && p.p75 > p.p25 ? ` (p25–p75 ${axis.fmt(p.p25)}–${axis.fmt(p.p75)})` : "";
+    return `<b>${esc(p.name)}</b><br/>Starts ≈ ${axis.fmtLong(p.median)}${iqr}<br/>${p.n} kills`;
   }
   if (series === 1) {
     const t = tracks[v[1]!]!;
-    const u = t.uses.find((x) => x.nth === v[4])!;
-    return `<b>${ordinal(u.nth)} ${esc(t.name)}</b> ≈ ${fmtTime(u.median)}<br/>p25–p75 ${fmtTime(u.p25)}–${fmtTime(u.p75)} · ${u.n} kills`;
+    const u = t.uses[v[5]!]!;
+    const inPhase = axis.mode === "phase" ? ` in ${esc(axis.segments[u.segment]?.name ?? "")}` : "";
+    return `<b>${ordinal(u.nth)} ${esc(t.name)}</b>${inPhase} ≈ ${axis.fmtLong(u.median)}<br/>p25–p75 ${axis.fmt(u.p25)}–${axis.fmt(u.p75)} · ${u.n} kills`;
   }
   const row = heatmap.rows[v[1]!]!;
   const bin = v[4]!;
   const cell = row.cells.find((c) => c.bin === bin)!;
-  const from = bin * heatmap.binMs;
-  const to = from + heatmap.binMs;
+  const { from, to } = axis.bins[bin]!;
   const kills = cell.kills
     .map((k) => r.kills[k]!)
     .sort((a, b) => a.rank - b.rank)
     .map((k) => `<a href="${killUrl(k.code, k.fid)}" target="_blank" rel="noopener">#${k.rank} ${esc(k.guild ?? "?")}</a>`)
     .join(", ");
-  const near = usesNear(tracks, from, to)
-    .map((u) => `${ordinal(u.nth)} ${esc(u.name)} ≈ ${fmtTime(u.median)}`)
+  const near = usesNear(tracks, from, to, axis.nearWindow)
+    .map((u) => `${ordinal(u.nth)} ${esc(u.name)} ≈ ${axis.fmtLong(u.median)}`)
     .join("<br/>");
   return (
     `<b>${esc(row.name)}</b> <span style="color:#666">${esc(row.spec)}</span><br/>` +
-    `${fmtTime(from)}–${fmtTime(to)}: <b>${Math.round(cell.pct * 100)}%</b> of kills (${cell.kills.length}/${row.n})<br/>` +
+    `${axis.fmtLong(from)} – ${axis.fmt(to)}: <b>${Math.round(cell.pct * 100)}%</b> of kills (${cell.kills.length}/${row.n})<br/>` +
     `<div style="margin-top:4px">${kills}</div>` +
     (near ? `<div style="margin-top:6px;color:#c0392b">Boss (±5 s):<br/>${near}</div>` : "")
   );

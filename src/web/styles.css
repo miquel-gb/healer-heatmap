@@ -56,3 +56,9 @@ main { min-width: 0; }
 table.kills { border-collapse: collapse; width: 100%; font-size: 12px; }
 table.kills th, table.kills td { text-align: left; padding: 3px 6px; border-top: 1px solid #f0f2f5; vertical-align: top; }
 table.kills th { color: #6b7280; font-weight: 600; }
+
+table.assoc tbody tr { cursor: pointer; }
+table.assoc tbody tr:hover { background: #f5f8fc; }
+table.assoc tbody tr.selected { background: #eef5ff; }
+.strip-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; font-size: 12px; margin-bottom: 4px; }
+.strip-tools select { max-width: 260px; }

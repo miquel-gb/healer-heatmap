@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { buildCompFilter } from "../shared/compFilter";
 import type { HealerSpec, RankingMetric, ZonesResponse } from "../shared/schema";
+import type { TimeMode } from "../shared/timeAxis";
 import type { KillOrder } from "../shared/timeline";
 import { fetchBoss, fetchZones, type BossParams } from "./api";
 import { BossList } from "./components/BossList";
@@ -30,6 +31,7 @@ export function App() {
   const [top, setTop] = useState(25);
   const [order, setOrder] = useState<KillOrder>("rank");
   const [binS, setBinS] = useState(5);
+  const [timeMode, setTimeMode] = useState<TimeMode>("absolute");
   const [preset, setPreset] = useState<{ counts: CompCounts; mode: "include" | "exact" } | undefined>();
 
   const [stored, setStored] = useState<Map<number, StoredBoss>>(new Map());
@@ -169,6 +171,14 @@ export function App() {
               </select>
             </label>
             <label>
+              Time axis
+              <select value={timeMode} onChange={(e) => setTimeMode(e.target.value as TimeMode)}>
+                <option value="absolute">Since the pull</option>
+                <option value="percent">% of the fight</option>
+                <option value="phase">By phase</option>
+              </select>
+            </label>
+            <label>
               Bin
               <select value={binS} onChange={(e) => setBinS(Number(e.target.value))}>
                 {BINS.map((b) => (
@@ -233,6 +243,7 @@ export function App() {
                 savedAt={current.savedAt}
                 binS={binS}
                 order={order}
+                timeMode={timeMode}
                 onIncludeMode={mode === "exact" ? () => setMode("include") : null}
               />
             ) : (
