@@ -8,6 +8,7 @@ import { discoverCds } from "./discoverCds";
 import { discoverBossAbilities } from "./discoverBossAbilities";
 import { bossEvents } from "./bossEvents";
 import { genCatalogs } from "./genCatalogs";
+import { icons } from "./icons";
 
 const commands: Record<string, (args: string[]) => Promise<void>> = {
   ping: () => ping(),
@@ -20,6 +21,7 @@ const commands: Record<string, (args: string[]) => Promise<void>> = {
   "discover-boss-abilities": (args) => discoverBossAbilities(args),
   "boss-events": (args) => bossEvents(args),
   "gen-catalogs": () => genCatalogs(),
+  icons: (args) => icons(args),
 };
 
 const [cmd, ...args] = process.argv.slice(2);

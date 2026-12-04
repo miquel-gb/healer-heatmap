@@ -5,6 +5,8 @@ import type { BossResponse } from "../../shared/schema";
 import type { TimeAxis } from "../../shared/timeAxis";
 import { killUrl, type HeatmapRow, type PhaseBand } from "../../shared/timeline";
 import { buildStripOption, killLabel, stripHeight } from "../stripOption";
+import { abilityIconUrl } from "../iconUrls";
+import { SpellIcon } from "./AssociationTable";
 import { EChart } from "./TimelineChart";
 
 interface Props {
@@ -47,6 +49,13 @@ export function StripPlot({ r, axis, phases, kills, cds, abilities, spellIdx, ab
           allowDeselect={false}
           searchable
           data={cds.map((c) => ({ value: String(c.spellIdx), label: `${c.name} (${c.spec.replace("-", " ")})` }))}
+          leftSection={<SpellIcon url={abilityIconUrl(r.spells[spellIdx ?? -1]?.icon)} />}
+          renderOption={({ option }) => (
+            <Group gap={8} wrap="nowrap">
+              <SpellIcon url={abilityIconUrl(r.spells[Number(option.value)]?.icon)} />
+              <Text size="xs">{option.label}</Text>
+            </Group>
+          )}
         />
         <Select
           size="xs"
@@ -57,6 +66,13 @@ export function StripPlot({ r, axis, phases, kills, cds, abilities, spellIdx, ab
           placeholder="(none)"
           clearable
           data={abilities.map((a) => ({ value: String(a.idx), label: a.name }))}
+          leftSection={abilityIdx == null ? undefined : <SpellIcon url={abilityIconUrl(r.bossAbilities[abilityIdx]?.icon)} />}
+          renderOption={({ option }) => (
+            <Group gap={8} wrap="nowrap">
+              <SpellIcon url={abilityIconUrl(r.bossAbilities[Number(option.value)]?.icon)} />
+              <Text size="xs">{option.label}</Text>
+            </Group>
+          )}
         />
         <Text size="xs" c="dimmed" pb={6}>
           Cast in {withCast} of {rows.length} kills · blue = cast, red = boss ability · click a guild to open the log

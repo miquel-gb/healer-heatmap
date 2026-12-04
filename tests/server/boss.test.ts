@@ -16,6 +16,7 @@ import { acquireLock } from "../../src/server/cache";
 import { SOURCE_QUERY } from "../../src/server/steps/bossEvents";
 import type { WclClient } from "../../src/server/wcl/client";
 import { sqliteD1 } from "../helpers/sqliteD1";
+import iconsFx from "../fixtures/ability-icons.json";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { parse } from "yaml";
@@ -25,13 +26,14 @@ const page1 = rankingsFx.worldData.encounter.fightRankings;
 const cds = buildCdCatalog(parse(readFileSync(resolve(__dirname, "../../config/cds.yaml"), "utf8")));
 const boss3470 = buildBossCatalog(parse(readFileSync(resolve(__dirname, "../../config/bosses/3470.yaml"), "utf8")));
 
-type Kind = "zones" | "rankings" | "fight" | "casts" | "boss";
+type Kind = "zones" | "rankings" | "fight" | "casts" | "boss" | "icons";
 const kindOf = (q: string): Kind =>
   q.includes("query ZonesAndClasses") ? "zones"
   : q.includes("query Rankings") ? "rankings"
   : q.includes("query Fight") ? "fight"
   : q.includes("query Casts") ? "casts"
   : q.includes("query BossEvents") ? "boss"
+  : q.includes("query AbilityIcons") ? "icons"
   : (() => { throw new Error(`unexpected query ${q.slice(0, 40)}`); })();
 
 const castsPage = (fx: { pages?: unknown[] } | unknown) => {
@@ -75,6 +77,8 @@ function fakeWcl(o: FakeOpts = {}) {
       }
       case "casts":
         return { data: castsPage(o.other?.has(code) ? castsOtherFx : castsFx), rateLimit: null };
+      case "icons":
+        return { data: iconsFx, rateLimit: null };
       case "boss": {
         const source = Object.entries(SOURCE_QUERY).find(([, s]) => s.dataType === vars.dataType)![0];
         return { data: (bossFx.pages as Record<string, unknown[]>)[source]![0], rateLimit: null };

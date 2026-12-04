@@ -152,12 +152,15 @@ export const BossResponse = z.object({
   generatedAt: z.string(),
   phases: z.array(PhaseInfo),
   /** Catalog spells; casts reference them by index. */
-  spells: z.array(z.object({ id: z.number().int(), name: z.string(), spec: z.string(), kind: z.string(), cd: z.number() })),
+  /** icon: WCL ability icon file (see abilityIconUrl); absent when unknown or in older cached responses. */
+  spells: z.array(
+    z.object({ id: z.number().int(), name: z.string(), spec: z.string(), kind: z.string(), cd: z.number(), icon: z.string().optional() }),
+  ),
   /** Healer spec labels present in the kills ("Paladin-Holy"); kills[].healers reference them by index. */
   specs: z.array(z.string()),
   /** Boss catalog abilities (all, with `show`); bossEvents reference them by index. */
   bossAbilities: z.array(
-    z.object({ id: z.number().int(), name: z.string(), kind: z.string(), source: z.string(), show: z.boolean() }),
+    z.object({ id: z.number().int(), name: z.string(), kind: z.string(), source: z.string(), show: z.boolean(), icon: z.string().optional() }),
   ),
   kills: z.array(
     z.object({

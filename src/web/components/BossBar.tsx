@@ -1,4 +1,5 @@
-import { ActionIcon, Loader, Text, Tooltip, UnstyledButton } from "@mantine/core";
+import { ActionIcon, Avatar, Loader, Text, Tooltip, UnstyledButton } from "@mantine/core";
+import { bossIconUrl } from "../iconUrls";
 import { ago, type StoredBoss } from "../store";
 import { IconDownload, IconRefresh } from "./icons";
 
@@ -28,9 +29,9 @@ export function BossBar({ encounters, stored, loading, errors, selected, onLoad,
         return (
           <div key={e.id} className={cls}>
             <UnstyledButton className="boss-main" title={e.name} onClick={() => (s ? onSelect(e.id) : onLoad(e.id, false))} disabled={busy}>
-              <Text size="xs" c="dimmed" className="boss-index">
+              <Avatar src={bossIconUrl(e.id)} alt="" size={34} radius="sm" className="boss-icon">
                 {i + 1}
-              </Text>
+              </Avatar>
               <Text size="sm" fw={600} lineClamp={2} className="boss-title">
                 {e.name}
               </Text>

@@ -28,6 +28,7 @@ import {
 import { ensureBossEvents } from "./steps/bossEvents";
 import { ensureKillCasts } from "./steps/casts";
 import { ensureKillDetails, killKey, rankingToRef } from "./steps/fight";
+import { ensureIcons, type IconMap } from "./steps/icons";
 import { fetchRankings } from "./steps/rankings";
 import type { WclClient } from "./wcl/client";
 import { getZones } from "./zones";
@@ -179,6 +180,14 @@ export async function loadBoss(deps: BossDeps, q: BossQuery): Promise<BossRespon
       warnings.push(`Only ${withCasts.length} kills match this composition (wanted ${q.top}).`);
     }
 
+    const bossCatalog = deps.catalogs.bosses.get(q.encounter) ?? null;
+    const icons = await ensureIcons(
+      deps.db,
+      client,
+      [...deps.catalogs.cds.spells.map((s) => s.id), ...(bossCatalog?.abilities ?? []).map((a) => a.id)],
+      now(),
+    );
+
     return buildResponse({
       q,
       encounterName,
@@ -186,7 +195,8 @@ export async function loadBoss(deps: BossDeps, q: BossQuery): Promise<BossRespon
       mode,
       phases: (await getPhaseInfo(deps.db, q.encounter)) ?? [],
       cds: deps.catalogs.cds,
-      bossCatalog: deps.catalogs.bosses.get(q.encounter) ?? null,
+      bossCatalog,
+      icons,
       kills: withCasts,
       casts: casts.casts,
       bossEvents: boss.events,
@@ -216,6 +226,8 @@ interface BuildInput {
   phases: BossResponse["phases"];
   cds: CdCatalog;
   bossCatalog: BossCatalog | null;
+  /** Ability id → icon file (optional: icons are cosmetic). */
+  icons?: IconMap;
   kills: Array<{ entry: RankingEntry; kill: KillDetail }>;
   casts: ReadonlyMap<string, KillCast[]>;
   bossEvents: ReadonlyMap<string, KillBossEvent[]>;
@@ -227,12 +239,20 @@ interface BuildInput {
 export function buildResponse(x: BuildInput): BossResponse {
   const specs = [...new Set(x.kills.flatMap((m) => m.kill.healers.map(specLabel)))].sort();
   const specIdx = new Map(specs.map((s, i) => [s, i]));
-  const spells = x.cds.spells.map((s) => ({ id: s.id, name: s.name, spec: s.spec, kind: s.kind, cd: s.cd }));
+  const icon = (id: number) => x.icons?.[id] || undefined;
+  const spells = x.cds.spells.map((s) => ({ id: s.id, name: s.name, spec: s.spec, kind: s.kind, cd: s.cd, icon: icon(s.id) }));
   const spellIdx = (id: number, spec: string) => {
     const exact = spells.findIndex((s) => s.id === id && s.spec === spec);
     return exact >= 0 ? exact : spells.findIndex((s) => s.id === id);
   };
-  const abilities = (x.bossCatalog?.abilities ?? []).map((a) => ({ id: a.id, name: a.name, kind: a.kind, source: a.source, show: a.show }));
+  const abilities = (x.bossCatalog?.abilities ?? []).map((a) => ({
+    id: a.id,
+    name: a.name,
+    kind: a.kind,
+    source: a.source,
+    show: a.show,
+    icon: icon(a.id),
+  }));
   const abilityIdx = new Map(abilities.map((a, i) => [`${a.source}:${a.id}`, i]));
 
   const kills: BossResponse["kills"] = [];

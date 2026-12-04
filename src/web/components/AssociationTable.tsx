@@ -1,4 +1,5 @@
-import { Table, Text, Title } from "@mantine/core";
+import { Button, Group, Table, Text, Title } from "@mantine/core";
+import { Fragment, useMemo, useState } from "react";
 import type { Association, CdAssociation } from "../../shared/analysis";
 import { ordinal } from "../../shared/timeline";
 
@@ -27,17 +28,53 @@ interface Props {
   rows: CdAssociation[];
   selected: number | null;
   onSelect: (row: CdAssociation) => void;
+  /** Spell icon URL by spell index. */
+  iconOf: (spellIdx: number) => string | null;
   beforeS: number;
   afterS: number;
 }
 
-/** CD ↔ boss mechanic: for each CD, the boss ability use its casts sit closest to. */
-export function AssociationTable({ rows, selected, onSelect, beforeS, afterS }: Props) {
+/** "Druid-Restoration" → "Druid" */
+const classOf = (spec: string) => spec.split("-")[0] ?? spec;
+
+export function SpellIcon({ url, size = 18 }: { url: string | null; size?: number }) {
+  return url ? <img src={url} alt="" width={size} height={size} className="spell-icon" /> : null;
+}
+
+/**
+ * CD ↔ boss mechanic: for each CD, the boss ability use its casts sit closest
+ * to. Rows are grouped by class; each group folds.
+ */
+export function AssociationTable({ rows, selected, onSelect, iconOf, beforeS, afterS }: Props) {
+  const groups = useMemo(() => {
+    const m = new Map<string, CdAssociation[]>();
+    for (const row of rows) m.set(classOf(row.spec), [...(m.get(classOf(row.spec)) ?? []), row]);
+    return [...m];
+  }, [rows]);
+  const [closed, setClosed] = useState<ReadonlySet<string>>(new Set());
+  const toggle = (c: string) =>
+    setClosed((s) => {
+      const n = new Set(s);
+      if (n.has(c)) n.delete(c);
+      else n.add(c);
+      return n;
+    });
+
   return (
     <>
-      <Title order={3} size="h5">
-        CD ↔ boss mechanic
-      </Title>
+      <Group justify="space-between" align="flex-end">
+        <Title order={3} size="h5">
+          CD ↔ boss mechanic
+        </Title>
+        <Group gap={4}>
+          <Button size="compact-xs" variant="subtle" color="gray" onClick={() => setClosed(new Set())}>
+            Expand all
+          </Button>
+          <Button size="compact-xs" variant="subtle" color="gray" onClick={() => setClosed(new Set(groups.map(([c]) => c)))}>
+            Collapse all
+          </Button>
+        </Group>
+      </Group>
       <Text size="xs" c="dimmed" mb={6}>
         For each cast, the closest use of a shown boss ability between {beforeS} s before and {afterS} s after it (delay = cast − mechanic;
         negative = cast before). Click a row to see it kill by kill below.
@@ -53,32 +90,70 @@ export function AssociationTable({ rows, selected, onSelect, beforeS, afterS }: 
           </Table.Tr>
         </Table.Thead>
         <Table.Tbody>
-          {rows.map((row) => (
-            <Table.Tr
-              key={row.spellIdx}
-              className={row.spellIdx === selected ? "selected" : undefined}
-              onClick={() => onSelect(row)}
-            >
-              <Table.Td>
-                <Text span size="xs" fw={600}>
-                  {row.name}
-                </Text>{" "}
-                <Text span size="xs" c="dimmed">
-                  {row.spec.replace("-", " ")}
-                </Text>
-              </Table.Td>
-              <Table.Td>{row.casts}</Table.Td>
-              <Table.Td>{row.top[0] ? <Match a={row.top[0]} /> : <Text span size="xs" c="dimmed">—</Text>}</Table.Td>
-              <Table.Td>
-                {row.top.slice(1).map((a) => (
-                  <div key={`${a.abilityIdx}:${a.nth}`}>
-                    <Match a={a} />
-                  </div>
-                ))}
-              </Table.Td>
-              <Table.Td>{row.casts ? pct(row.unmatched / row.casts) : ""}</Table.Td>
-            </Table.Tr>
-          ))}
+          {groups.map(([cls, list]) => {
+            const open = !closed.has(cls);
+            const specs = [...new Set(list.map((x) => x.spec))];
+            return (
+              <Fragment key={cls}>
+                <Table.Tr className="assoc-group" onClick={() => toggle(cls)} aria-expanded={open}>
+                  <Table.Td colSpan={5}>
+                    <Group gap={8} wrap="nowrap">
+                      <span className={`chevron${open ? " open" : ""}`}>▸</span>
+                      <Text size="sm" fw={700}>
+                        {cls}
+                      </Text>
+                      <Text size="xs" c="dimmed">
+                        {specs.map((x) => x.split("-").slice(1).join(" ")).join(", ")} · {list.reduce((n, x) => n + x.casts, 0)} casts
+                      </Text>
+                      {!open && (
+                        <Group gap={3} ml="xs">
+                          {list.map((x) => (
+                            <SpellIcon key={x.spellIdx} url={iconOf(x.spellIdx)} size={16} />
+                          ))}
+                        </Group>
+                      )}
+                    </Group>
+                  </Table.Td>
+                </Table.Tr>
+                {open &&
+                  list.map((row) => (
+                    <Table.Tr key={row.spellIdx} className={row.spellIdx === selected ? "selected" : undefined} onClick={() => onSelect(row)}>
+                      <Table.Td>
+                        <Group gap={6} wrap="nowrap" pl={18}>
+                          <SpellIcon url={iconOf(row.spellIdx)} />
+                          <div>
+                            <Text size="xs" fw={600}>
+                              {row.name}
+                            </Text>
+                            <Text size="xs" c="dimmed">
+                              {row.spec.split("-").slice(1).join(" ")}
+                            </Text>
+                          </div>
+                        </Group>
+                      </Table.Td>
+                      <Table.Td>{row.casts}</Table.Td>
+                      <Table.Td>
+                        {row.top[0] ? (
+                          <Match a={row.top[0]} />
+                        ) : (
+                          <Text span size="xs" c="dimmed">
+                            —
+                          </Text>
+                        )}
+                      </Table.Td>
+                      <Table.Td>
+                        {row.top.slice(1).map((a) => (
+                          <div key={`${a.abilityIdx}:${a.nth}`}>
+                            <Match a={a} />
+                          </div>
+                        ))}
+                      </Table.Td>
+                      <Table.Td>{row.casts ? pct(row.unmatched / row.casts) : ""}</Table.Td>
+                    </Table.Tr>
+                  ))}
+              </Fragment>
+            );
+          })}
         </Table.Tbody>
       </Table>
     </>

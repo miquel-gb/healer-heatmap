@@ -4,6 +4,7 @@ import { cdAssociations, DEFAULT_ASSOC_WINDOW } from "../../shared/analysis";
 import type { BossResponse } from "../../shared/schema";
 import { buildTimeAxis, type TimeMode } from "../../shared/timeAxis";
 import { abilityTracks, buildHeatmap, fmtTime, killUrl, orderKills, phaseBands, type KillOrder } from "../../shared/timeline";
+import { abilityIconUrl } from "../iconUrls";
 import { ago } from "../store";
 import { AssociationTable } from "./AssociationTable";
 import { StripPlot } from "./StripPlot";
@@ -125,6 +126,7 @@ export function BossView({ r, savedAt, binS, order, timeMode, onIncludeMode }: P
             <AssociationTable
               rows={assoc}
               selected={spell}
+              iconOf={(i) => abilityIconUrl(r.spells[i]?.icon)}
               beforeS={DEFAULT_ASSOC_WINDOW.beforeMs / 1000}
               afterS={DEFAULT_ASSOC_WINDOW.afterMs / 1000}
               onSelect={(row) => {

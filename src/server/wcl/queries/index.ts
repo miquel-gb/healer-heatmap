@@ -157,3 +157,9 @@ query PlayerDetails($code: String!, $fid: Int!) {
     playerDetails(fightIDs: [$fid])
   } }
 }`;
+
+/** Ability icons by id, one aliased field per ability (gameData.ability). */
+export function abilityIconsQuery(ids: readonly number[]): string {
+  const fields = ids.map((id) => `a${id}: ability(id: ${Math.trunc(id)}) { id icon }`).join("\n    ");
+  return `query AbilityIcons {\n  gameData {\n    ${fields}\n  }\n}`;
+}

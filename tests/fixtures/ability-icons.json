@@ -1,0 +1,21 @@
+{
+  "gameData": {
+    "a740": {
+      "id": 740,
+      "icon": "spell_nature_tranquility.jpg"
+    },
+    "a98008": {
+      "id": 98008,
+      "icon": "spell_shaman_spiritlink.jpg"
+    },
+    "a1260837": {
+      "id": 1260837,
+      "icon": "spell_fire_bluerainoffire.jpg"
+    },
+    "a1": {
+      "id": 1,
+      "icon": "trade_engineering.jpg"
+    },
+    "a999999999": null
+  }
+}

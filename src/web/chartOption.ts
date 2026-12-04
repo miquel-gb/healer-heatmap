@@ -4,6 +4,7 @@
  * with a p25–p75 bar) and the CD heatmap (one row per CD, grouped by spec).
  */
 import type { BossResponse } from "../shared/schema";
+import { abilityIconUrl } from "./iconUrls";
 import {
   fmtTime,
   killUrl,
@@ -16,7 +17,9 @@ import {
 
 export const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
-export const LABEL_WIDTH = 230;
+export const LABEL_WIDTH = 150;
+/** Spell icon size in the heatmap labels. */
+const ICON = 18;
 const PHASE_H = 26;
 const ROW_H = 20;
 const ABILITY_H = 20;
@@ -138,7 +141,18 @@ export function buildChartOption(x: ChartInput): Record<string, unknown> {
   const { r, heatmap, phases, tracks } = x;
   const axis = heatmap.axis;
   const layout = chartLayout(x);
-  const rowLabels = heatmap.rows.map((row) => `${row.spec.replace("-", " ")} · ${row.name}`);
+  const rowLabels = heatmap.rows.map(rowLabel);
+  // Heatmap rows show the spell icon (name on hover); boss tracks an icon + the name
+  const spellRich: Record<string, object> = {};
+  heatmap.rows.forEach((row, i) => {
+    const url = abilityIconUrl(r.spells[row.spellIdx]?.icon);
+    if (url) spellRich[`s${i}`] = { backgroundColor: { image: url }, width: ICON, height: ICON, borderRadius: 3 };
+  });
+  const bossRich: Record<string, object> = { t: { color: C.boss, padding: [0, 0, 0, 6] } };
+  tracks.forEach((t, i) => {
+    const url = abilityIconUrl(r.bossAbilities[t.abilityIdx]?.icon);
+    if (url) bossRich[`b${i}`] = { backgroundColor: { image: url }, width: 16, height: 16, borderRadius: 3 };
+  });
   const grids = layout.grids.map((g) => ({ left: LABEL_WIDTH, right: 24, top: g.top, height: g.height }));
   const xAxis = [0, 1, 2].map((i) => timeXAxis(axis, i, i === 2));
   const yAxis = [
@@ -149,8 +163,15 @@ export function buildChartOption(x: ChartInput): Record<string, unknown> {
       data: tracks.length ? tracks.map((t) => t.name) : ["(no boss abilities)"],
       inverse: true,
       axisTick: { show: false },
+      triggerEvent: true,
       ...darkCategoryAxis,
-      axisLabel: { color: C.boss },
+      axisLabel: {
+        color: C.boss,
+        width: LABEL_WIDTH - 12,
+        overflow: "truncate",
+        rich: bossRich,
+        formatter: (v: string, i: number) => (bossRich[`b${i}`] ? `{b${i}|}{t|${v}}` : `{t|${v}}`),
+      },
     },
     {
       type: "category",
@@ -158,8 +179,13 @@ export function buildChartOption(x: ChartInput): Record<string, unknown> {
       data: rowLabels,
       inverse: true,
       axisTick: { show: false },
+      triggerEvent: true,
       ...darkCategoryAxis,
-      axisLabel: { width: LABEL_WIDTH - 12, overflow: "truncate", color: C.text },
+      axisLabel: {
+        color: C.text,
+        rich: spellRich,
+        formatter: (v: string, i: number) => (spellRich[`s${i}`] ? `{s${i}|}` : (heatmap.rows[i]?.name ?? v)),
+      },
     },
   ];
 
@@ -276,8 +302,58 @@ export function buildChartOption(x: ChartInput): Record<string, unknown> {
           return rect ? { type: "rect", shape: rect, style: { fill: api.visual("color") } } : null;
         },
       },
+      {
+        // Faint band behind every other spec group (the labels are icons only)
+        type: "custom",
+        name: "specs",
+        silent: true,
+        z: 0,
+        xAxisIndex: 2,
+        yAxisIndex: 2,
+        data: specGroups(heatmap).map((g, i) => [0, g.from, g.to, i]),
+        encode: { y: [1, 2] },
+        renderItem: (params: RenderParams, api: RenderApi) => {
+          if (api.value(3) % 2) return null;
+          const cs = params.coordSys;
+          const h = api.size([0, 1])[1];
+          const y0 = api.coord([0, api.value(1)])[1] - h / 2;
+          const y1 = api.coord([0, api.value(2)])[1] + h / 2;
+          return { type: "rect", shape: { x: cs.x - ICON - 14, y: y0, width: cs.width + ICON + 14, height: y1 - y0 }, style: { fill: "rgba(255,255,255,0.035)" } };
+        },
+      },
     ],
   };
+}
+
+/** Category value of a heatmap row (also the hover key for its icon). */
+export function rowLabel(row: Heatmap["rows"][number]): string {
+  return `${row.spec.replace("-", " ")} · ${row.name}`;
+}
+
+/** Consecutive heatmap rows of the same spec: [from, to] row indices. */
+export function specGroups(h: Heatmap): Array<{ spec: string; from: number; to: number }> {
+  const out: Array<{ spec: string; from: number; to: number }> = [];
+  h.rows.forEach((row, i) => {
+    const last = out.at(-1);
+    if (last && last.spec === row.spec) last.to = i;
+    else out.push({ spec: row.spec, from: i, to: i });
+  });
+  return out;
+}
+
+/** Hover text for the y-axis labels (heatmap icons and boss abilities), keyed by category value. */
+export function labelTips(x: ChartInput): Map<string, string> {
+  const m = new Map<string, string>();
+  for (const row of x.heatmap.rows) {
+    m.set(
+      rowLabel(row),
+      `<b>${esc(row.name)}</b><br/><span style="color:${C.muted}">${esc(row.spec.replace("-", " "))}</span><br/>${row.casts} casts · ${row.n} kills with this spec`,
+    );
+  }
+  for (const t of x.tracks) {
+    m.set(t.name, `<b style="color:${C.boss}">${esc(t.name)}</b><br/><span style="color:${C.muted}">${esc(t.kind)}</span><br/>in ${t.kills} kills`);
+  }
+  return m;
 }
 
 function tooltip(x: ChartInput, series: number, v: number[]): string {
