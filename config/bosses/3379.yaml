@@ -1,0 +1,16 @@
+# Boss timeline abilities for Nymrissa Wavecaller (SPEC.md §8).
+# Generated 2026-12-04 by `pnpm tools discover-boss-abilities` from 8 kills.
+# Review: rename, change kind/show, or switch source (cast | debuff | damage). Only show: true is drawn.
+encounter: 3379
+difficulty: 5
+abilities:
+  - {id: 1260837, name: "Abyssal Rain", kind: raid_damage, source: cast, show: true}  # 100% of kills, 49.4% of damage taken, hits 100% of raid, 4.9/kill, damage id 1260843
+  - {id: 1313450, name: "Frost Burst", kind: raid_damage, source: damage, show: true}  # 100% of kills, 27.1% of damage taken, hits 100% of raid
+  - {id: 1281951, name: "Water Jet", kind: tank, source: cast, show: false}  # 100% of kills, 6.6% of damage taken, hits 13% of raid, 7.9/kill, damage id 1271458
+  - {id: 1313448, name: "Frost Orb", kind: targeted, source: damage, show: false}  # 100% of kills, 5.6% of damage taken, hits 33% of raid
+  - {id: 1258150, name: "Pop!", kind: raid_damage, source: cast, show: false}  # 100% of kills, 2.8% of damage taken, hits 79% of raid, 1.0/kill, damage id 1266340
+  - {id: 1, name: "Melee", kind: tank, source: damage, show: false}  # 100% of kills, 2.3% of damage taken, hits 8% of raid
+  - {id: 1257654, name: "Lingering Frost", kind: targeted, source: cast, show: false}  # 100% of kills, 1.6% of damage taken, hits 39% of raid, 18.6/kill
+  - {id: 1313393, name: "Chilling Frost", kind: targeted, source: cast, show: false}  # 100% of kills, 1.5% of damage taken, hits 39% of raid, 3.9/kill
+  - {id: 1257717, name: "Alluring Bubble", kind: mechanic, source: cast, show: false}  # 100% of kills, 2.0/kill
+  - {id: 1258673, name: "Swirling Whirlpools", kind: mechanic, source: cast, show: false}  # 100% of kills, 1.0/kill

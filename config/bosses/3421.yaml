@@ -1,0 +1,22 @@
+# Boss timeline abilities for The Twin Fangs (SPEC.md §8).
+# Generated 2026-12-04 by `pnpm tools discover-boss-abilities` from 8 kills.
+# Review: rename, change kind/show, or switch source (cast | debuff | damage). Only show: true is drawn.
+encounter: 3421
+difficulty: 5
+abilities:
+  - {id: 1294976, name: "Toxic Fumes", kind: raid_damage, source: damage, show: true}  # 100% of kills, 43.5% of damage taken, hits 100% of raid
+  - {id: 1290480, name: "Eternal Venom", kind: raid_damage, source: damage, show: true}  # 100% of kills, 26.6% of damage taken, hits 100% of raid
+  - {id: 1290956, name: "Stir the Depths", kind: raid_damage, source: cast, show: true}  # 100% of kills, 6.6% of damage taken, hits 90% of raid, 3.6/kill, damage id 1292806
+  - {id: 1289201, name: "Caustic Globule", kind: raid_damage, source: cast, show: true}  # 100% of kills, 4.9% of damage taken, hits 64% of raid, 10.5/kill
+  - {id: 1, name: "Melee", kind: tank, source: damage, show: false}  # 100% of kills, 7.6% of damage taken, hits 10% of raid
+  - {id: 1290809, name: "Coiling Ichor", kind: targeted, source: cast, show: false}  # 100% of kills, 3.3% of damage taken, hits 43% of raid, 3.8/kill, damage id 1290878
+  - {id: 1290516, name: "Ravenous Feast", kind: raid_damage, source: cast, show: false}  # 100% of kills, 3.0% of damage taken, hits 52% of raid, 3.1/kill, damage id 1290662
+  - {id: 1289092, name: "Stone Breaker", kind: tank, source: cast, show: false}  # 100% of kills, 1.5% of damage taken, hits 11% of raid, 11.9/kill, damage id 1310371
+  - {id: 1289192, name: "Caustic Deluge", kind: tank, source: cast, show: false}  # 88% of kills, 1.4% of damage taken, hits 6% of raid, 4.0/kill, damage id 1289237
+  - {id: 1291404, name: "Venomous Emergence", kind: mechanic, source: cast, show: false}  # 100% of kills, 3.8/kill
+  - {id: 1294293, name: "Vile Flood", kind: mechanic, source: cast, show: false}  # 100% of kills, 1.0/kill
+  - {id: 1303230, name: "Blood Torrent", kind: mechanic, source: cast, show: false}  # 100% of kills, 4.0/kill
+  - {id: 1303378, name: "Barbed Bulwark", kind: mechanic, source: cast, show: false}  # 100% of kills, 4.0/kill
+  - {id: 1306872, name: "Sanguine Storm", kind: mechanic, source: cast, show: false}  # 100% of kills, 1.0/kill
+  - {id: 1308356, name: "Rouse the Brood", kind: mechanic, source: cast, show: false}  # 100% of kills, 4.0/kill
+  - {id: 1310360, name: "Envenomed", kind: mechanic, source: cast, show: false}  # 100% of kills, 4.0/kill

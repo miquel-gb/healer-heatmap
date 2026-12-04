@@ -102,6 +102,22 @@ query BossCasts($code: String!, $fid: Int!, $start: Float!, $end: Float!, $filte
   } }
 }`;
 
+/**
+ * Boss timeline events of one source, filtered by ability.id (milestone 6).
+ * cast → Casts/Enemies, debuff → Debuffs/Friendlies, damage → DamageTaken/Friendlies.
+ */
+export const BOSS_EVENTS_QUERY = /* GraphQL */ `
+query BossEvents($code: String!, $fid: Int!, $start: Float!, $end: Float!, $filter: String!,
+                 $dataType: EventDataType!, $hostility: HostilityType!, $limit: Int = 10000) {
+  reportData { report(code: $code) {
+    events(fightIDs: [$fid], dataType: $dataType, hostilityType: $hostility,
+           startTime: $start, endTime: $end, filterExpression: $filter, limit: $limit) {
+      data
+      nextPageTimestamp
+    }
+  } }
+}`;
+
 /** Damage taken by ability (candidates for the boss timeline). */
 export const DAMAGE_TAKEN_TABLE_QUERY = /* GraphQL */ `
 query DamageTaken($code: String!, $fid: Int!) {

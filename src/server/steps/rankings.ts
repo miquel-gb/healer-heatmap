@@ -36,6 +36,7 @@ export interface RankingsResult {
   pagesFetched: number;
   /** true when WCL has no more pages (fewer than `top` matches exist). */
   exhausted: boolean;
+  encounterName: string | null;
 }
 
 /** Pure: raw fightRankings JSON → page data, throwing on `{error}`. */
@@ -75,8 +76,9 @@ export async function fetchRankings(client: WclClient, req: RankingsRequest): Pr
   let entries: RankingEntry[] = [];
   let page = 1;
   let exhausted = false;
+  let encounterName: string | null = null;
   for (; page <= maxPages && entries.length < req.top; page++) {
-    type Data = { worldData: { encounter: { fightRankings: unknown } | null } };
+    type Data = { worldData: { encounter: { name?: string; fightRankings: unknown } | null } };
     const { data } = await client.query<Data>(
       RANKINGS_QUERY,
       {
@@ -90,6 +92,7 @@ export async function fetchRankings(client: WclClient, req: RankingsRequest): Pr
       { estimatedCost: 1 },
     );
     if (!data.worldData.encounter) throw new RankingsError(`Unknown encounter ${req.encounterId}`);
+    encounterName = data.worldData.encounter.name ?? encounterName;
     const parsed = parseRankingsPage(data.worldData.encounter.fightRankings);
     entries = appendEntries(entries, parsed.rankings, req.top);
     if (!parsed.hasMorePages) {
@@ -98,7 +101,7 @@ export async function fetchRankings(client: WclClient, req: RankingsRequest): Pr
       break;
     }
   }
-  return { entries, pagesFetched: page - 1, exhausted };
+  return { entries, pagesFetched: page - 1, exhausted, encounterName };
 }
 
 /** Link to the fight on the WCL website. */

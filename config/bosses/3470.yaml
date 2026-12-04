@@ -1,0 +1,23 @@
+# Boss timeline abilities for Nek'zali the Soulcoiler (SPEC.md §8).
+# Generated 2026-12-04 by `pnpm tools discover-boss-abilities` from 8 kills.
+# Review: rename, change kind/show, or switch source (cast | debuff | damage). Only show: true is drawn.
+encounter: 3470
+difficulty: 5
+abilities:
+  - {id: 1288772, name: "Soulcoil Rite", kind: raid_damage, source: damage, show: true}  # 100% of kills, 35.7% of damage taken, hits 100% of raid
+  - {id: 1293214, name: "Grasping Depths", kind: raid_damage, source: damage, show: true}  # 100% of kills, 20.9% of damage taken, hits 99% of raid
+  - {id: 1307939, name: "Corpse Blight", kind: raid_damage, source: damage, show: true}  # 88% of kills, 14.7% of damage taken, hits 94% of raid
+  - {id: 1294933, name: "Slithering Flame", kind: targeted, source: damage, show: false}  # 100% of kills, 4.8% of damage taken, hits 42% of raid
+  - {id: 1284109, name: "Hollowing Strikes", kind: tank, source: damage, show: false}  # 100% of kills, 4.4% of damage taken, hits 9% of raid
+  - {id: 1, name: "Melee", kind: tank, source: damage, show: false}  # 100% of kills, 4.2% of damage taken, hits 10% of raid
+  - {id: 1288554, name: "Latent Cultist", kind: targeted, source: damage, show: false}  # 75% of kills, 3.3% of damage taken, hits 28% of raid
+  - {id: 1289875, name: "Cremation", kind: targeted, source: damage, show: false}  # 88% of kills, 3.1% of damage taken, hits 36% of raid
+  - {id: 1284103, name: "Possession Barrage", kind: targeted, source: cast, show: false}  # 88% of kills, 2.7% of damage taken, hits 37% of raid, 1.8/kill, damage id 1292034
+  - {id: 1292315, name: "Uncoiling", kind: targeted, source: damage, show: false}  # 100% of kills, 2.6% of damage taken, hits 37% of raid
+  - {id: 1289902, name: "Soul Transfer", kind: targeted, source: cast, show: false}  # 88% of kills, 1.1% of damage taken, hits 11% of raid, 1.0/kill, damage id 1295085
+  - {id: 1285681, name: "Soulcoil Ignition", kind: mechanic, source: cast, show: false}  # 100% of kills, 1.0/kill
+  - {id: 1287533, name: "Gravebound Advance", kind: mechanic, source: cast, show: false}  # 100% of kills, 7.8/kill
+  - {id: 1289855, name: "Hungering Pyre", kind: mechanic, source: cast, show: false}  # 100% of kills, 2.0/kill
+  - {id: 1295124, name: "Ritual of Awakening", kind: mechanic, source: cast, show: false}  # 100% of kills, 1.0/kill
+  - {id: 1297624, name: "Ritual Burn", kind: mechanic, source: cast, show: false}  # 100% of kills, 5.6/kill
+  - {id: 1299673, name: "Invoke", kind: mechanic, source: cast, show: false}  # 100% of kills, 1.9/kill

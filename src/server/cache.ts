@@ -3,7 +3,7 @@
  * "kill" level (kills + kill_healers).
  */
 import { sortHealers } from "../shared/composition";
-import type { KillCast, KillDetail, KillHealer, KillPhase, PhaseInfo } from "../shared/schema";
+import type { KillBossEvent, KillCast, KillDetail, KillHealer, KillPhase, PhaseInfo } from "../shared/schema";
 
 export interface MetaRow<T> {
   value: T;
@@ -274,6 +274,79 @@ export async function getKillCasts(
         tMs: c.t_ms,
         targetId: c.target_id,
       });
+    }
+  }
+  return out;
+}
+
+/** Kill status once both its casts and its boss events are stored. */
+export const KILL_STATUS_BOSS = "boss_ok";
+
+/** Rows per multi-row INSERT into boss_events (5 params each). */
+const BOSS_EVENTS_PER_INSERT = 20;
+
+/** Replaces the stored boss events of a kill and records the boss catalog version, atomically. */
+export async function putKillBossEvents(
+  db: D1Database,
+  kill: { code: string; fightId: number },
+  events: readonly KillBossEvent[],
+  catalogVersion: string,
+): Promise<void> {
+  const stmts = [db.prepare("DELETE FROM boss_events WHERE report_code = ? AND fight_id = ?").bind(kill.code, kill.fightId)];
+  for (let i = 0; i < events.length; i += BOSS_EVENTS_PER_INSERT) {
+    const chunk = events.slice(i, i + BOSS_EVENTS_PER_INSERT);
+    stmts.push(
+      db
+        .prepare(
+          "INSERT INTO boss_events (report_code, fight_id, ability_id, t_ms, kind) VALUES " +
+            chunk.map(() => "(?, ?, ?, ?, ?)").join(", "),
+        )
+        .bind(...chunk.flatMap((e) => [kill.code, kill.fightId, e.abilityId, e.tMs, e.kind])),
+    );
+  }
+  stmts.push(
+    db
+      .prepare(
+        "UPDATE kills SET boss_catalog = ?, " +
+          `status = CASE WHEN casts_catalog IS NOT NULL THEN '${KILL_STATUS_BOSS}' ELSE status END ` +
+          "WHERE report_code = ? AND fight_id = ?",
+      )
+      .bind(catalogVersion, kill.code, kill.fightId),
+  );
+  await db.batch(stmts);
+}
+
+/**
+ * Stored boss events of the given kills, only for kills fetched with
+ * `catalogVersion` (others are absent = must be fetched). Sorted by time.
+ */
+export async function getKillBossEvents(
+  db: D1Database,
+  refs: ReadonlyArray<{ code: string; fightId: number }>,
+  catalogVersion: string,
+): Promise<Map<string, KillBossEvent[]>> {
+  const wanted = new Set(refs.map((r) => `${r.code}#${r.fightId}`));
+  const codes = [...new Set(refs.map((r) => r.code))];
+  const out = new Map<string, KillBossEvent[]>();
+  for (let i = 0; i < codes.length; i += IN_CHUNK) {
+    const chunk = codes.slice(i, i + IN_CHUNK);
+    const marks = chunk.map(() => "?").join(", ");
+    const [kills, events] = await Promise.all([
+      db
+        .prepare(`SELECT report_code, fight_id FROM kills WHERE boss_catalog = ? AND report_code IN (${marks})`)
+        .bind(catalogVersion, ...chunk)
+        .all<{ report_code: string; fight_id: number }>(),
+      db
+        .prepare(`SELECT report_code, fight_id, ability_id, t_ms, kind FROM boss_events WHERE report_code IN (${marks}) ORDER BY t_ms`)
+        .bind(...chunk)
+        .all<{ report_code: string; fight_id: number; ability_id: number; t_ms: number; kind: KillBossEvent["kind"] }>(),
+    ]);
+    for (const k of kills.results) {
+      const key = `${k.report_code}#${k.fight_id}`;
+      if (wanted.has(key)) out.set(key, []);
+    }
+    for (const e of events.results) {
+      out.get(`${e.report_code}#${e.fight_id}`)?.push({ abilityId: e.ability_id, tMs: e.t_ms, kind: e.kind });
     }
   }
   return out;

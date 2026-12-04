@@ -5,6 +5,8 @@ import { compSemantics } from "./compSemantics";
 import { kill } from "./kill";
 import { casts } from "./casts";
 import { discoverCds } from "./discoverCds";
+import { discoverBossAbilities } from "./discoverBossAbilities";
+import { bossEvents } from "./bossEvents";
 
 const commands: Record<string, (args: string[]) => Promise<void>> = {
   ping: () => ping(),
@@ -14,6 +16,8 @@ const commands: Record<string, (args: string[]) => Promise<void>> = {
   kill: (args) => kill(args),
   casts: (args) => casts(args),
   "discover-cds": (args) => discoverCds(args),
+  "discover-boss-abilities": (args) => discoverBossAbilities(args),
+  "boss-events": (args) => bossEvents(args),
 };
 
 const [cmd, ...args] = process.argv.slice(2);

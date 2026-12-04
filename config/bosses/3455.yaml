@@ -1,0 +1,18 @@
+# Boss timeline abilities for Vashnik the Malignant (SPEC.md §8).
+# Generated 2026-12-04 by `pnpm tools discover-boss-abilities` from 8 kills.
+# Review: rename, change kind/show, or switch source (cast | debuff | damage). Only show: true is drawn.
+encounter: 3455
+difficulty: 5
+abilities:
+  - {id: 1295209, name: "Caustic Explosion", kind: raid_damage, source: damage, show: true}  # 100% of kills, 23.8% of damage taken, hits 100% of raid
+  - {id: 1285979, name: "Caustic Surge", kind: raid_damage, source: cast, show: true}  # 100% of kills, 16.7% of damage taken, hits 97% of raid, 6.9/kill
+  - {id: 1284561, name: "Toxic Vapor", kind: raid_damage, source: damage, show: true}  # 100% of kills, 16.0% of damage taken, hits 94% of raid
+  - {id: 1281925, name: "Plague Froth", kind: raid_damage, source: damage, show: true}  # 100% of kills, 9.7% of damage taken, hits 57% of raid
+  - {id: 1305901, name: "Burning Presence", kind: raid_damage, source: damage, show: true}  # 100% of kills, 9.4% of damage taken, hits 69% of raid
+  - {id: 1280935, name: "Dripping Fangs", kind: tank, source: cast, show: false}  # 100% of kills, 8.0% of damage taken, hits 10% of raid, 8.1/kill, damage id 1280934
+  - {id: 1, name: "Melee", kind: tank, source: damage, show: false}  # 100% of kills, 7.2% of damage taken, hits 10% of raid
+  - {id: 1295173, name: "Exploding Infection", kind: targeted, source: damage, show: false}  # 88% of kills, 3.1% of damage taken, hits 19% of raid
+  - {id: 1295798, name: "Plague Wave", kind: targeted, source: damage, show: false}  # 75% of kills, 2.3% of damage taken, hits 18% of raid
+  - {id: 1282516, name: "Malignant Catalyst", kind: targeted, source: cast, show: false}  # 88% of kills, 2.1% of damage taken, hits 24% of raid, 4.9/kill, damage id 1282525
+  - {id: 1284663, name: "Imbibe", kind: mechanic, source: cast, show: false}  # 100% of kills, 3.0/kill
+  - {id: 145629, name: "Anti-Magic Zone", kind: mechanic, source: cast, show: false}  # 88% of kills, 3.7/kill

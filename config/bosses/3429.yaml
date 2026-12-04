@@ -1,0 +1,35 @@
+# Boss timeline abilities for The Coiled Altar (SPEC.md §8).
+# Generated 2026-12-04 by `pnpm tools discover-boss-abilities` from 8 kills.
+# Review: rename, change kind/show, or switch source (cast | debuff | damage). Only show: true is drawn.
+encounter: 3429
+difficulty: 5
+abilities:
+  - {id: 1282408, name: "Coalesced Venom", kind: raid_damage, source: damage, show: true}  # 100% of kills, 31.2% of damage taken, hits 100% of raid
+  - {id: 1288624, name: "Dreadful Presence", kind: raid_damage, source: cast, show: true}  # 100% of kills, 22.9% of damage taken, hits 98% of raid, 1.0/kill, damage id 1288635
+  - {id: 1299838, name: "Venom Rupture", kind: raid_damage, source: damage, show: true}  # 100% of kills, 21.0% of damage taken, hits 97% of raid
+  - {id: 1287722, name: "Spirit Erasure", kind: raid_damage, source: damage, show: true}  # 100% of kills, 9.9% of damage taken, hits 88% of raid
+  - {id: 1, name: "Melee", kind: tank, source: damage, show: false}  # 100% of kills, 4.0% of damage taken, hits 9% of raid
+  - {id: 1283832, name: "Axegrinder", kind: targeted, source: cast, show: false}  # 100% of kills, 2.1% of damage taken, hits 25% of raid, 2.0/kill, damage id 1285017
+  - {id: 1310691, name: "Mutagenic Venom", kind: targeted, source: damage, show: false}  # 88% of kills, 1.3% of damage taken, hits 16% of raid
+  - {id: 1298795, name: "Corrupted Toxin", kind: tank, source: damage, show: false}  # 100% of kills, 1.2% of damage taken, hits 5% of raid
+  - {id: 1308311, name: "Retaliatory Malice", kind: targeted, source: cast, show: false}  # 88% of kills, 1.0% of damage taken, hits 26% of raid, 4.0/kill, damage id 1308323
+  - {id: 1282287, name: "Venomfang", kind: mechanic, source: cast, show: false}  # 100% of kills, 2.8/kill
+  - {id: 1282487, name: "Fangs of the Coiled Altar", kind: mechanic, source: cast, show: false}  # 100% of kills, 2.0/kill
+  - {id: 1283290, name: "Noxious Ground", kind: mechanic, source: cast, show: false}  # 100% of kills, 9.3/kill
+  - {id: 1283485, name: "Guillotine", kind: mechanic, source: cast, show: false}  # 100% of kills, 1.0/kill
+  - {id: 1285643, name: "Dreadmarch", kind: mechanic, source: cast, show: false}  # 100% of kills, 4.0/kill
+  - {id: 1285847, name: "Unassailable", kind: mechanic, source: cast, show: false}  # 100% of kills, 4.3/kill
+  - {id: 1285911, name: "Unnerving Fixation", kind: mechanic, source: cast, show: false}  # 100% of kills, 5.3/kill
+  - {id: 1286441, name: "Spiritcackle", kind: mechanic, source: cast, show: false}  # 100% of kills, 4.0/kill
+  - {id: 1286620, name: "Soul Sever", kind: mechanic, source: cast, show: false}  # 100% of kills, 2.0/kill
+  - {id: 1298381, name: "Defilement of the Coiled Altar", kind: mechanic, source: cast, show: false}  # 100% of kills, 1.8/kill
+  - {id: 1299267, name: "Grim Guillotine", kind: mechanic, source: cast, show: false}  # 100% of kills, 1.8/kill
+  - {id: 1299684, name: "Sever", kind: mechanic, source: cast, show: false}  # 100% of kills, 5.0/kill
+  - {id: 1299960, name: "Toxic Deluge", kind: mechanic, source: cast, show: false}  # 100% of kills, 5.8/kill
+  - {id: 1304028, name: "Deathguard", kind: mechanic, source: cast, show: false}  # 100% of kills, 1.0/kill
+  - {id: 1304032, name: "Soulbinding", kind: mechanic, source: cast, show: false}  # 100% of kills, 1.0/kill
+  - {id: 1304033, name: "Ghastly Regeneration", kind: mechanic, source: cast, show: false}  # 100% of kills, 1.0/kill
+  - {id: 1307292, name: "Blighted Sever", kind: mechanic, source: cast, show: false}  # 100% of kills, 2.8/kill
+  - {id: 1309105, name: "Spirit Shield", kind: mechanic, source: cast, show: false}  # 100% of kills, 4.0/kill
+  - {id: 1310882, name: "Gloombomb", kind: mechanic, source: cast, show: false}  # 100% of kills, 5.6/kill
+  - {id: 145629, name: "Anti-Magic Zone", kind: mechanic, source: cast, show: false}  # 88% of kills, 5.3/kill

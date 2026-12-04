@@ -1,0 +1,19 @@
+# Boss timeline abilities for The Lost Explorers (SPEC.md §8).
+# Generated 2026-12-04 by `pnpm tools discover-boss-abilities` from 8 kills.
+# Review: rename, change kind/show, or switch source (cast | debuff | damage). Only show: true is drawn.
+encounter: 3497
+difficulty: 5
+abilities:
+  - {id: 1312853, name: "Splinters", kind: raid_damage, source: damage, show: true}  # 100% of kills, 38.9% of damage taken, hits 100% of raid
+  - {id: 1295450, name: "Malevolent Presence", kind: raid_damage, source: damage, show: true}  # 100% of kills, 34.3% of damage taken, hits 100% of raid
+  - {id: 1296021, name: "Blink Nova", kind: raid_damage, source: cast, show: true}  # 100% of kills, 10.5% of damage taken, hits 100% of raid, 4.3/kill, damage id 1294334
+  - {id: 1296094, name: "Mighty Thud", kind: raid_damage, source: cast, show: true}  # 100% of kills, 4.0% of damage taken, hits 77% of raid, 1.8/kill, damage id 1300237
+  - {id: 1, name: "Melee", kind: tank, source: damage, show: false}  # 100% of kills, 8.4% of damage taken, hits 10% of raid
+  - {id: 1295854, name: "Shredding Shards", kind: tank, source: cast, show: false}  # 100% of kills, 1.3% of damage taken, hits 9% of raid, 3.0/kill, damage id 1310616
+  - {id: 1292758, name: "Evil Eyes", kind: mechanic, source: cast, show: false}  # 100% of kills, 1.9/kill
+  - {id: 1292796, name: "Creepy Flames", kind: mechanic, source: cast, show: false}  # 100% of kills, 1.0/kill
+  - {id: 1296062, name: "Shell Spin", kind: mechanic, source: cast, show: false}  # 100% of kills, 6.5/kill
+  - {id: 1296975, name: "Mor'zahi's Command", kind: mechanic, source: cast, show: false}  # 100% of kills, 1.0/kill
+  - {id: 1297075, name: "Final Ascension", kind: mechanic, source: cast, show: false}  # 100% of kills, 2.0/kill
+  - {id: 1301667, name: "Dark Whispers", kind: mechanic, source: cast, show: false}  # 100% of kills, 1.0/kill
+  - {id: 1306137, name: "Throw Junk", kind: mechanic, source: cast, show: false}  # 100% of kills, 2.0/kill

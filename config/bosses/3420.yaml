@@ -1,0 +1,17 @@
+# Boss timeline abilities for Sszorak (SPEC.md §8).
+# Generated 2026-12-04 by `pnpm tools discover-boss-abilities` from 8 kills.
+# Review: rename, change kind/show, or switch source (cast | debuff | damage). Only show: true is drawn.
+encounter: 3420
+difficulty: 5
+abilities:
+  - {id: 1285965, name: "Ula'tek's Presence", kind: raid_damage, source: damage, show: true}  # 100% of kills, 35.3% of damage taken, hits 100% of raid
+  - {id: 1285998, name: "Mutilated Gash", kind: raid_damage, source: damage, show: true}  # 100% of kills, 26.1% of damage taken, hits 100% of raid
+  - {id: 1287205, name: "Viscous Cyst", kind: raid_damage, source: damage, show: true}  # 100% of kills, 16.8% of damage taken, hits 99% of raid
+  - {id: 1312189, name: "Virulence", kind: raid_damage, source: damage, show: true}  # 100% of kills, 6.8% of damage taken, hits 74% of raid
+  - {id: 1277027, name: "Mutilate", kind: raid_damage, source: cast, show: true}  # 100% of kills, 3.8% of damage taken, hits 51% of raid, 8.0/kill, damage id 1285999
+  - {id: 1, name: "Melee", kind: tank, source: damage, show: false}  # 100% of kills, 3.7% of damage taken, hits 8% of raid
+  - {id: 1287072, name: "Tempest", kind: targeted, source: cast, show: false}  # 88% of kills, 2.9% of damage taken, hits 25% of raid, 4.0/kill, damage id 1287083
+  - {id: 1305959, name: "Venomous Surge", kind: targeted, source: cast, show: false}  # 100% of kills, 1.9% of damage taken, hits 27% of raid, 4.0/kill, damage id 1306120
+  - {id: 1277002, name: "Ravage", kind: tank, source: cast, show: false}  # 100% of kills, 1.6% of damage taken, hits 9% of raid, 8.0/kill, damage id 1277101
+  - {id: 1285419, name: "Raging Crosswinds", kind: mechanic, source: cast, show: false}  # 100% of kills, 4.0/kill
+  - {id: 1286033, name: "Dig In", kind: mechanic, source: cast, show: false}  # 100% of kills, 1.9/kill

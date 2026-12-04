@@ -82,3 +82,18 @@ The filter does not restrict specs that are not listed, so an exact composition
 - Sample: 13 kills on bosses 3470/3445/3429 Mythic (`--per-spec 4`, ~150 points). Power Word: Barrier,
   Rapture, Dream Flight, Emerald Communion, Tree of Life and Flourish were not cast in any of them;
   Healing Tide Totem (13%) and Revival (20%) are rare next to Ascendance and Restoral.
+
+## Boss abilities (2026-12-04, `pnpm tools discover-boss-abilities`, `pnpm tools boss-events`)
+
+- **Debuffs on players need `hostilityType: Friendlies`** (`dataType: Debuffs`); `Enemies` returns the debuffs
+  on enemy units (10,000+ events, mostly player DoTs). SPEC §3 f said Enemies: corrected in the code.
+- `dataType: DamageTaken, hostilityType: Friendlies` with `ability.id IN (...)` gives the damage events on players
+  (~1 point). Raid-wide damage is often a DoT ticking every 1–2 s with no same-named enemy cast; merging hits
+  closer than 3 s turns it into a few "waves" (e.g. Soulcoil Rite: 1,622 hits → 3 waves), so it can be timed
+  from damage (`source: damage`).
+- `table(dataType: DamageTaken)` lists only the **top 5 abilities per player** (20 players → 100 rows);
+  `viewBy: Ability` lists every ability but only the top 5 targets. Big raid damage is never cut off.
+- Enemy cast IDs often differ from the damage IDs of the same ability (Abyssal Rain cast 1260837, damage 1260843):
+  discovery links them by name. Several enemy casts share a name (one ID per caster or step).
+- Discovery cost: ~6 points per kill (fight 3 + enemy casts with abilities 2 + table 1); 8 kills per boss ≈ 50 points.
+- Timing a kill from the reviewed catalog: one query per source used (cast, damage, debuff), ~1 point each.

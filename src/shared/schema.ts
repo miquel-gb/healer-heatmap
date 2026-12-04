@@ -99,3 +99,11 @@ export const KillCast = z.object({
   targetId: z.number().int().nullable(), // null/-1 from WCL = no target
 });
 export type KillCast = z.infer<typeof KillCast>;
+
+/** One occurrence of a boss ability within a kill (milestone 6). */
+export const KillBossEvent = z.object({
+  abilityId: z.number().int(),
+  tMs: z.number(), // since the pull (first event of the wave)
+  kind: z.enum(["cast", "debuff", "damage"]), // event source it was timed from
+});
+export type KillBossEvent = z.infer<typeof KillBossEvent>;
