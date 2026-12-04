@@ -1,17 +1,21 @@
-import { Avatar, Group, Paper, Skeleton, Stack, Text, Title } from "@mantine/core";
+import { Avatar, Group, Loader, Paper, Stack, Text, Title } from "@mantine/core";
 import { useEffect, useState } from "react";
 import { costLabel } from "../cost";
 import { bossIconUrl } from "../iconUrls";
+import type { Layout } from "../layout";
+import { BossSkeleton } from "./BossSkeleton";
 
 interface Props {
   encounter: { id: number; name: string };
   startedAt: number;
   /** Estimated points of this load, when known. */
   points: number | null;
+  /** The boss view's blocks, to draw their placeholders in the same order. */
+  layout: Layout;
 }
 
 /** What a load is doing while /api/boss works (it can take a while when kills come from WCL). */
-export function LoadingPanel({ encounter, startedAt, points }: Props) {
+export function LoadingPanel({ encounter, startedAt, points, layout }: Props) {
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 500);
@@ -38,9 +42,12 @@ export function LoadingPanel({ encounter, startedAt, points }: Props) {
             </Text>
           </div>
           <Stack gap={0} align="flex-end">
-            <Text size="xl" fw={700} ff="monospace">
-              {Math.floor(s / 60)}:{String(s % 60).padStart(2, "0")}
-            </Text>
+            <Group gap={8} wrap="nowrap">
+              <Loader size="sm" type="oval" aria-label="Loading" />
+              <Text size="xl" fw={700} ff="monospace">
+                {Math.floor(s / 60)}:{String(s % 60).padStart(2, "0")}
+              </Text>
+            </Group>
             {points != null && (
               <Text size="xs" c="dimmed">
                 {costLabel(points)}
@@ -49,16 +56,7 @@ export function LoadingPanel({ encounter, startedAt, points }: Props) {
           </Stack>
         </Group>
       </Paper>
-      <Paper p="md" withBorder>
-        <Stack gap={6}>
-          <Skeleton height={18} radius="sm" />
-          <Skeleton height={44} radius="sm" />
-          <Skeleton height={56} radius="sm" />
-          {Array.from({ length: 10 }, (_, i) => (
-            <Skeleton key={i} height={14} radius="sm" width={`${100 - ((i * 37) % 30)}%`} />
-          ))}
-        </Stack>
-      </Paper>
+      <BossSkeleton layout={layout} summary={false} />
     </Stack>
   );
 }

@@ -3,6 +3,7 @@ import { AxisPointerComponent, DataZoomComponent, GridComponent, TooltipComponen
 import * as echarts from "echarts/core";
 import { CanvasRenderer } from "echarts/renderers";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { getZoom, setZoom, subscribeZoom, withZoom } from "../zoom";
 import {
   buildChartOption,
   chartLayout,
@@ -71,12 +72,29 @@ export function EChart({ option, height, onClick, onHover, labelTip, patches, on
       hover.current?.(null);
       if ((raw as unknown as AxisEvent).componentType === "yAxis") setTip(null);
     });
+    // Remember the zoom (shared store), and follow it when it changes elsewhere (reset button)
+    const zoomOf = () => {
+      const dz = (c.getOption() as { dataZoom?: Array<{ start?: number; end?: number }> }).dataZoom?.[0];
+      return dz && dz.start != null && dz.end != null ? { start: dz.start, end: dz.end } : null;
+    };
+    c.on("datazoom", () => {
+      const z = zoomOf();
+      if (z) setZoom(z);
+    });
+    const unsubscribe = subscribeZoom(() => {
+      const want = getZoom();
+      const z = zoomOf();
+      if (z && (Math.abs(z.start - want.start) > 1e-6 || Math.abs(z.end - want.end) > 1e-6)) {
+        c.dispatchAction({ type: "dataZoom", start: want.start, end: want.end });
+      }
+    });
     c.getZr().on("mousemove", (e: { offsetX: number; offsetY: number }) => pointer.current?.({ x: e.offsetX, y: e.offsetY }));
     c.getZr().on("globalout", () => pointer.current?.(null));
     chart.current = c;
     const ro = new ResizeObserver(() => c.resize());
     ro.observe(el.current);
     return () => {
+      unsubscribe();
       ro.disconnect();
       c.dispose();
       chart.current = null;
@@ -85,7 +103,7 @@ export function EChart({ option, height, onClick, onHover, labelTip, patches, on
 
   useEffect(() => {
     chart.current?.resize();
-    chart.current?.setOption(option, { notMerge: true });
+    chart.current?.setOption(withZoom(option, getZoom()), { notMerge: true });
   }, [option, height]);
 
   // Declared after the full update so a new option gets the current highlights again

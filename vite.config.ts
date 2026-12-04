@@ -6,6 +6,23 @@ import { defineConfig } from "vite";
 export default defineConfig({
   root: "src/web",
   plugins: [react()],
-  build: { outDir: "../../dist", emptyOutDir: true, chunkSizeWarningLimit: 1500 },
+  build: {
+    outDir: "../../dist",
+    emptyOutDir: true,
+    // ECharts (~560 kB) is its own lazy chunk
+    chunkSizeWarningLimit: 600,
+    rollupOptions: {
+      output: {
+        // Long-lived vendor chunks (cached across app releases); ECharts only loads with the first boss view
+        manualChunks(id: string) {
+          if (!id.includes("node_modules")) return undefined;
+          if (/[\/](echarts|zrender)[\/]/.test(id)) return "echarts";
+          if (/[\/]@mantine[\/]/.test(id)) return "mantine";
+          if (/[\/](react|react-dom|scheduler)[\/]/.test(id)) return "react";
+          return "vendor";
+        },
+      },
+    },
+  },
   server: { proxy: { "/api": "http://localhost:8788" } },
 });

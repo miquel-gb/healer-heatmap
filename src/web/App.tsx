@@ -1,23 +1,29 @@
 import { Alert, Button, Code, Group, Loader, Paper, SegmentedControl, Select, Stack, Text, Title } from "@mantine/core";
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, type ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { buildCompFilter } from "../shared/compFilter";
 import type { BossEstimate, BudgetResponse, HealerSpec, RankingMetric, ZonesResponse } from "../shared/schema";
 import type { TimeMode } from "../shared/timeAxis";
 import type { KillOrder } from "../shared/timeline";
 import { fetchBoss, fetchBudget, fetchEstimates, fetchZones, type BossParams } from "./api";
 import { BossBar } from "./components/BossBar";
-import { BossView } from "./components/BossView";
 import { CompositionPicker, type CompCounts } from "./components/CompositionPicker";
 import { IconTrash } from "./components/icons";
 import { LayoutPanel } from "./components/LayoutPanel";
+import { BossSkeleton } from "./components/BossSkeleton";
 import { LoadingPanel } from "./components/LoadingPanel";
 import { PointsMeter } from "./components/PointsMeter";
 import { Welcome } from "./components/Welcome";
 import { DEFAULT_LAYOUT, LAYOUT_PREF, normalizeLayout, type Layout } from "./layout";
 import { defaultRaid, listRaids } from "./raids";
 import { bossKey, clearBoss, getBoss, getPref, putBoss, setPref, type StoredBoss } from "./store";
+import { BINS, decodeUrlState, encodeUrlState } from "./urlState";
+import { LoadPrompt } from "./components/LoadPrompt";
 
-const BINS = [2, 5, 10, 15];
+// The boss view pulls in ECharts and the analysis code: loaded on first use, not with the page
+const BossView = lazy(() => import("./components/BossView").then((m) => ({ default: m.BossView })));
+
+/** The view the page was opened with (a shared link); read once. */
+const fromUrl = decodeUrlState(window.location.search);
 
 /** Composition counts → WCL filter (IDs from /api/zones, never hardcoded). */
 export function compToFilter(specs: readonly HealerSpec[], counts: CompCounts, mode: "include" | "exact"): string {
@@ -32,13 +38,13 @@ export function App() {
   const [zonesError, setZonesError] = useState<string | null>(null);
   const [zoneId, setZoneId] = useState<number | null>(null);
   const [difficulty, setDifficulty] = useState<number | null>(null);
-  const [metric, setMetric] = useState<RankingMetric>("speed");
-  const [counts, setCounts] = useState<CompCounts>({});
-  const [mode, setMode] = useState<"include" | "exact">("include");
-  const [top, setTop] = useState(25);
-  const [order, setOrder] = useState<KillOrder>("rank");
-  const [binS, setBinS] = useState(5);
-  const [timeMode, setTimeMode] = useState<TimeMode>("absolute");
+  const [metric, setMetric] = useState<RankingMetric>(fromUrl.metric ?? "speed");
+  const [counts, setCounts] = useState<CompCounts>(fromUrl.comp ?? {});
+  const [mode, setMode] = useState<"include" | "exact">(fromUrl.mode ?? "include");
+  const [top, setTop] = useState(fromUrl.top ?? 25);
+  const [order, setOrder] = useState<KillOrder>(fromUrl.order ?? "rank");
+  const [binS, setBinS] = useState<number>(fromUrl.bin ?? 5);
+  const [timeMode, setTimeMode] = useState<TimeMode>(fromUrl.axis ?? "absolute");
   const [layout, setLayoutState] = useState<Layout>(DEFAULT_LAYOUT);
   const setLayout = useCallback((l: Layout) => {
     setLayoutState(l);
@@ -49,7 +55,8 @@ export function App() {
   const [stored, setStored] = useState<Map<number, StoredBoss>>(new Map());
   const [loading, setLoading] = useState<Set<number>>(new Set());
   const [errors, setErrors] = useState<Map<number, string>>(new Map());
-  const [selected, setSelected] = useState<number | null>(null);
+  // A shared link selects its boss but never loads it by itself (LoadPrompt asks first)
+  const [selected, setSelected] = useState<number | null>(fromUrl.boss ?? null);
   const [started, setStarted] = useState<Map<number, number>>(new Map());
   const [estimates, setEstimates] = useState<Map<number, BossEstimate>>(new Map());
   const [budget, setBudget] = useState<BudgetResponse | null>(null);
@@ -67,10 +74,12 @@ export function App() {
     fetchZones()
       .then((z) => {
         setZones(z);
-        const raid = defaultRaid(listRaids(z));
+        const all = listRaids(z);
+        const raid = all.find((r) => r.id === fromUrl.raid) ?? defaultRaid(all);
         if (raid) {
           setZoneId(raid.id);
-          setDifficulty(Math.max(...raid.difficulties.map((d) => d.id)));
+          const diff = raid.difficulties.find((d) => d.id === fromUrl.diff);
+          setDifficulty(diff ? diff.id : Math.max(...raid.difficulties.map((d) => d.id)));
         }
       })
       .catch((e: unknown) => setZonesError(e instanceof Error ? e.message : String(e)));
@@ -79,7 +88,8 @@ export function App() {
     getPref<unknown>(LAYOUT_PREF).then((l) => l && setLayoutState(normalizeLayout(l)));
     getPref<{ counts: CompCounts; mode: "include" | "exact" }>("preset").then((p) => {
       setPreset(p);
-      if (p) {
+      // A link's composition wins over the guild preset
+      if (p && !fromUrl.comp) {
         setCounts(p.counts);
         setMode(p.mode);
       }
@@ -103,18 +113,44 @@ export function App() {
     [difficulty, metric, comp, mode, top],
   );
 
+  // The view in the URL (replaceState: no history entry per click), once the raid is known
+  useEffect(() => {
+    if (!zone) return;
+    const q = encodeUrlState({
+      raid: zone.id,
+      diff: difficulty ?? undefined,
+      boss: selected ?? undefined,
+      metric,
+      top,
+      comp: counts,
+      mode,
+      axis: timeMode,
+      bin: binS,
+      order,
+    });
+    if (q !== window.location.search.slice(1)) window.history.replaceState(null, "", `?${q}`);
+  }, [zone, difficulty, selected, metric, top, counts, mode, timeMode, binS, order]);
+
+  // A boss of another raid is not selected any more
+  useEffect(() => {
+    if (zone && selected != null && !zone.encounters.some((e) => e.id === selected)) setSelected(null);
+  }, [zone, selected]);
+
   // What is already in the browser for the current controls
+  const storedKey = zone && difficulty != null ? bossKey({ ...params(0), encounter: zone.id }) : null;
+  const [storedFor, setStoredFor] = useState<string | null>(null);
   useEffect(() => {
     if (!zone || difficulty == null) return;
     let cancelled = false;
     Promise.all(zone.encounters.map(async (e) => [e.id, await getBoss(bossKey(params(e.id)))] as const)).then((rows) => {
       if (cancelled) return;
       setStored(new Map(rows.filter((r): r is readonly [number, StoredBoss] => !!r[1])));
+      setStoredFor(storedKey);
     });
     return () => {
       cancelled = true;
     };
-  }, [zone, difficulty, params]);
+  }, [zone, difficulty, params, storedKey]);
 
   // What loading each boss would cost with these controls (server D1 only, no WCL); refreshed after loads
   useEffect(() => {
@@ -198,7 +234,10 @@ export function App() {
               Where healers use their cooldowns in the top kills of each boss · data from Warcraft Logs
             </Text>
           </div>
-          <PointsMeter budget={budget} checking={checking} onCheck={() => void refreshBudget(true)} />
+          <Group gap="lg" wrap="nowrap">
+            <CopyLink />
+            <PointsMeter budget={budget} checking={checking} onCheck={() => void refreshBudget(true)} />
+          </Group>
         </div>
         {zone && (
           <BossBar
@@ -315,7 +354,7 @@ export function App() {
                     size="xs"
                     value={String(binS)}
                     onChange={(v) => setBinS(Number(v))}
-                    data={BINS.map((b) => ({ value: String(b), label: `${b} s` }))}
+                    data={[...BINS].map((b) => ({ value: String(b), label: `${b} s` }))}
                   />
                 </Field>
                 <Field label="Kill order">
@@ -372,23 +411,35 @@ export function App() {
               </Paper>
             )}
             {current ? (
-              <BossView
-                key={current.key}
-                r={current.response}
-                savedAt={current.savedAt}
-                binS={binS}
-                order={order}
-                timeMode={timeMode}
-                layout={layout}
-                onIncludeMode={mode === "exact" ? () => setMode("include") : null}
-              />
+              <Suspense fallback={<BossSkeleton layout={layout} />}>
+                <BossView
+                  key={current.key}
+                  r={current.response}
+                  savedAt={current.savedAt}
+                  binS={binS}
+                  order={order}
+                  timeMode={timeMode}
+                  layout={layout}
+                  onIncludeMode={mode === "exact" ? () => setMode("include") : null}
+                />
+              </Suspense>
             ) : selected != null && loading.has(selected) && zone ? (
               <LoadingPanel
                 encounter={zone.encounters.find((e) => e.id === selected) ?? { id: selected, name: `Encounter ${selected}` }}
                 startedAt={started.get(selected) ?? Date.now()}
                 points={estimates.get(selected)?.points ?? null}
+                layout={layout}
               />
-            ) : zone ? (
+            ) : selected != null && zone && storedFor === storedKey ? (
+              <LoadPrompt
+                encounter={zone.encounters.find((e) => e.id === selected) ?? { id: selected, name: `Encounter ${selected}` }}
+                estimate={estimates.get(selected) ?? null}
+                pointsLeft={budget?.pointsLeft ?? null}
+                compWords={compWords}
+                onLoad={() => void load(selected, false)}
+                onBack={() => setSelected(null)}
+              />
+            ) : zone && selected == null ? (
               <Welcome
                 raid={zone.name}
                 difficulty={zone.difficulties.find((d) => d.id === difficulty)?.name ?? ""}
@@ -404,6 +455,26 @@ export function App() {
         </div>
       )}
     </div>
+  );
+}
+
+/** Copies the page URL, which holds the current view (urlState.ts). */
+function CopyLink() {
+  const [copied, setCopied] = useState(false);
+  return (
+    <Button
+      size="compact-sm"
+      variant={copied ? "light" : "default"}
+      color={copied ? "teal" : undefined}
+      onClick={() => {
+        void navigator.clipboard?.writeText(window.location.href).then(() => {
+          setCopied(true);
+          setTimeout(() => setCopied(false), 1500);
+        });
+      }}
+    >
+      {copied ? "Link copied" : "Copy link to this view"}
+    </Button>
   );
 }
 

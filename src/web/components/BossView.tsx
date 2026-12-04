@@ -13,6 +13,7 @@ import { PlanPanel } from "./PlanPanel";
 import { StripPlot } from "./StripPlot";
 import { TimelineChart } from "./TimelineChart";
 import type { ChartSelection } from "../chartOption";
+import { isZoomed, resetZoom, useZoom } from "../zoom";
 import { SpellIcon } from "./AssociationTable";
 
 const MODE_HINT: Record<TimeMode, string> = {
@@ -51,6 +52,10 @@ export function BossView({ r, savedAt, binS, order, timeMode, layout, onIncludeM
   // A clicked cell belongs to one axis: a new axis keeps only the selected CD
   useEffect(() => setSelection((s) => (s && s.bin != null ? { spellIdx: s.spellIdx, bin: null, kills: null } : s)), [axis]);
   useEffect(() => setSelection(null), [r]);
+  // A new boss starts unzoomed; a new time mode or bin keeps the zoom (zoom.ts)
+  useEffect(() => resetZoom(), [r]);
+  const zoom = useZoom();
+  const zoomed = isZoomed(zoom);
   const selKills = useMemo(() => new Set(selection?.kills ?? []), [selection]);
   const selBin = selection?.bin != null ? axis.bins[selection.bin] : undefined;
   const shownKills = onlySelected && selection?.kills ? kills.filter((i) => selKills.has(i)) : kills;
@@ -78,6 +83,13 @@ export function BossView({ r, savedAt, binS, order, timeMode, layout, onIncludeM
   const blocks: Record<BlockId, ReactNode> = {
     timeline: n > 0 && (
       <Paper p="md" withBorder>
+        {zoomed && (
+          <Group justify="flex-end" mb={-4}>
+            <Button size="compact-xs" variant="light" onClick={resetZoom}>
+              Reset zoom ({axis.fmtLong(((axis.max * zoom.start) / 100))} – {axis.fmt((axis.max * zoom.end) / 100)})
+            </Button>
+          </Group>
+        )}
         <Text size="xs" c="dimmed" mb={4}>
           {MODE_HINT[timeMode]} · colour = % of kills that used the CD in that window · numbers on red dots = 1st, 2nd… use · hover a boss
           ability to see its uses across the chart · click a cell to select its kills · scroll to zoom
