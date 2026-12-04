@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildTimeAxis } from "../../src/shared/timeAxis";
 import { abilityTracks, buildHeatmap, phaseBands } from "../../src/shared/timeline";
-import { chartLayout, classGroups, classOf, heatmapRowAt, killMarksPatch, rowHighlightPatch, shorten } from "../../src/web/chartOption";
+import { chartLayout, specGroups, classOf, heatmapRowAt, killMarksPatch, rowHighlightPatch, shorten } from "../../src/web/chartOption";
 import { resp } from "../helpers/bossResponse";
 
 function input() {
@@ -11,11 +11,11 @@ function input() {
 }
 
 describe("heatmap helpers", () => {
-  it("groups rows by class", () => {
+  it("groups rows by spec", () => {
     expect(classOf("Druid-Restoration")).toBe("Druid");
-    expect(classGroups(input().heatmap)).toEqual([
-      { cls: "Paladin", from: 0, to: 0 },
-      { cls: "Shaman", from: 1, to: 1 },
+    expect(specGroups(input().heatmap)).toEqual([
+      { spec: "Paladin-Holy", from: 0, to: 0 },
+      { spec: "Shaman-Restoration", from: 1, to: 1 },
     ]);
   });
   it("finds the row under the pointer", () => {
@@ -30,11 +30,12 @@ describe("heatmap helpers", () => {
     expect(rowHighlightPatch(3)).toEqual({ series: [{ id: "rowHighlight", data: [[0, 3]] }] });
     expect(rowHighlightPatch(null).series[0]!.data).toEqual([]);
     // kill 0: Aura Mastery at 12 s (row 0), Spirit Link Totem at 61 s (row 1)
-    expect(killMarksPatch(input(), 0).series[0]!.data).toEqual([
+    expect(killMarksPatch(input(), 0).series[0]!.data).toEqual([[0, 0]]); // veil on
+    expect(killMarksPatch(input(), 0).series[1]!.data).toEqual([
       [12_000, 0],
       [61_000, 1],
     ]);
-    expect(killMarksPatch(input(), null).series[0]!.data).toEqual([]);
+    expect(killMarksPatch(input(), null).series.map((x) => x.data)).toEqual([[], []]);
   });
   it("shortens long names", () => {
     expect(shorten("Invoke Yu'lon, the Jade Serpent", 24)).toBe("Invoke Yu'lon, the Jade…");

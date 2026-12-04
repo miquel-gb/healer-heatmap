@@ -146,7 +146,7 @@ export function buildChartOption(x: ChartInput): Record<string, unknown> {
   const axis = heatmap.axis;
   const layout = chartLayout(x);
   const rowLabels = heatmap.rows.map(rowLabel);
-  const groups = classGroups(heatmap);
+  const groups = specGroups(heatmap);
   // Heatmap rows show the spell icon (name on hover); boss tracks an icon + the name
   const spellRich: Record<string, object> = { n: { color: C.text, padding: [0, 6, 0, 0] } };
   heatmap.rows.forEach((row, i) => {
@@ -315,14 +315,14 @@ export function buildChartOption(x: ChartInput): Record<string, unknown> {
         },
       },
       {
-        // Class indicator at the far left (bar + class icon) and a faint band behind every other class
+        // Spec indicator at the far left (bar + spec icon) and a faint band behind every other spec
         type: "custom",
-        name: "classes",
+        name: "specs",
         silent: true,
         z: 0,
         xAxisIndex: 2,
         yAxisIndex: 2,
-        data: classGroups(heatmap).map((g, i) => [0, g.from, g.to, i]),
+        data: groups.map((g, i) => [0, g.from, g.to, i]),
         encode: { y: [1, 2] },
         renderItem: (params: RenderParams, api: RenderApi) => {
           const g = groups[api.value(3)]!;
@@ -340,7 +340,7 @@ export function buildChartOption(x: ChartInput): Record<string, unknown> {
               { type: "rect", shape: { x: left + 2, y: y0 + 2, width: 3, height: y1 - y0 - 4, r: 1.5 }, style: { fill: C.classBar } },
               {
                 type: "image",
-                style: { image: classIconUrl(g.cls), x: left + 9, y: (y0 + y1) / 2 - CLASS_ICON / 2, width: CLASS_ICON, height: CLASS_ICON },
+                style: { image: classIconUrl(g.spec), x: left + 9, y: (y0 + y1) / 2 - CLASS_ICON / 2, width: CLASS_ICON, height: CLASS_ICON },
               },
             ],
           };
@@ -366,6 +366,21 @@ export function buildChartOption(x: ChartInput): Record<string, unknown> {
             shape: { x: left, y: yc - h / 2, width: cs.x + cs.width - left, height: h, r: 3 },
             style: { fill: "rgba(116,192,252,0.13)", stroke: "rgba(116,192,252,0.55)", lineWidth: 1 },
           };
+        },
+      },
+      {
+        // Veil over the heatmap while a kill is hovered, so its marks stand out (patched in with killMarksPatch)
+        id: "veil",
+        type: "custom",
+        silent: true,
+        z: 5,
+        xAxisIndex: 2,
+        yAxisIndex: 2,
+        data: [],
+        encode: { y: 1 },
+        renderItem: (params: RenderParams) => {
+          const cs = params.coordSys;
+          return { type: "rect", shape: { x: cs.x, y: cs.y, width: cs.width, height: cs.height }, style: { fill: "rgba(26,27,30,0.62)" } };
         },
       },
       {
@@ -405,14 +420,13 @@ export function rowLabel(row: Heatmap["rows"][number]): string {
 /** "Druid-Restoration" → "Druid" */
 export const classOf = (spec: string): string => spec.split("-")[0] ?? spec;
 
-/** Consecutive heatmap rows of the same class: [from, to] row indices. */
-export function classGroups(h: Heatmap): Array<{ cls: string; from: number; to: number }> {
-  const out: Array<{ cls: string; from: number; to: number }> = [];
+/** Consecutive heatmap rows of the same spec ("Priest-Holy"): [from, to] row indices. */
+export function specGroups(h: Heatmap): Array<{ spec: string; from: number; to: number }> {
+  const out: Array<{ spec: string; from: number; to: number }> = [];
   h.rows.forEach((row, i) => {
-    const cls = classOf(row.spec);
     const last = out.at(-1);
-    if (last && last.cls === cls) last.to = i;
-    else out.push({ cls, from: i, to: i });
+    if (last && last.spec === row.spec) last.to = i;
+    else out.push({ spec: row.spec, from: i, to: i });
   });
   return out;
 }
@@ -437,7 +451,12 @@ export function killMarksPatch(x: ChartInput, kill: number | null) {
     kill == null
       ? []
       : x.r.casts.filter(([k, , s]) => k === kill && rowOf.has(s)).map(([k, , s, t]) => [x.heatmap.axis.toX(k, t), rowOf.get(s)!]);
-  return { series: [{ id: "killMarks", data }] };
+  return {
+    series: [
+      { id: "veil", data: kill == null ? [] : [[0, 0]] },
+      { id: "killMarks", data },
+    ],
+  };
 }
 
 /** Hover text for the y-axis labels (heatmap icons and boss abilities), keyed by category value. */
