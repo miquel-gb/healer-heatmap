@@ -1,0 +1,1009 @@
+{
+  "reportData": {
+    "report": {
+      "fights": [
+        {
+          "id": 3,
+          "encounterID": 3470,
+          "difficulty": 5,
+          "kill": true,
+          "startTime": 812820,
+          "endTime": 1004609,
+          "phaseTransitions": [
+            {
+              "id": 1,
+              "startTime": 812820
+            },
+            {
+              "id": 2,
+              "startTime": 886839
+            },
+            {
+              "id": 3,
+              "startTime": 942643
+            }
+          ]
+        }
+      ],
+      "phases": [
+        {
+          "encounterID": 3445,
+          "separatesWipes": false,
+          "phases": [
+            {
+              "id": 1,
+              "name": "Stage One: Entombed Sentinels",
+              "isIntermission": false
+            },
+            {
+              "id": 2,
+              "name": "Intermission: Vitriolic Stasis",
+              "isIntermission": true
+            }
+          ]
+        },
+        {
+          "encounterID": 3429,
+          "separatesWipes": true,
+          "phases": [
+            {
+              "id": 1,
+              "name": "Stage One: Serpent's Bargain",
+              "isIntermission": false
+            },
+            {
+              "id": 2,
+              "name": "Stage Two: Usurper's Reprisal",
+              "isIntermission": false
+            },
+            {
+              "id": 3,
+              "name": "Intermission: The Claimed Vessel",
+              "isIntermission": true
+            },
+            {
+              "id": 4,
+              "name": "Stage Three: Coiled Union",
+              "isIntermission": false
+            }
+          ]
+        },
+        {
+          "encounterID": 3497,
+          "separatesWipes": false,
+          "phases": [
+            {
+              "id": 1,
+              "name": "The Lost Explorers",
+              "isIntermission": false
+            },
+            {
+              "id": 2,
+              "name": "Scrollsage Iku: Binding Anguish",
+              "isIntermission": false
+            },
+            {
+              "id": 3,
+              "name": "First Mate Nama: Binding Anguish",
+              "isIntermission": false
+            },
+            {
+              "id": 4,
+              "name": "Trader Gebbo: Binding Anguish",
+              "isIntermission": false
+            }
+          ]
+        },
+        {
+          "encounterID": 3420,
+          "separatesWipes": false,
+          "phases": [
+            {
+              "id": 1,
+              "name": "Sszorak",
+              "isIntermission": false
+            },
+            {
+              "id": 2,
+              "name": "Howling Maelstrom",
+              "isIntermission": false
+            }
+          ]
+        },
+        {
+          "encounterID": 3470,
+          "separatesWipes": true,
+          "phases": [
+            {
+              "id": 1,
+              "name": "Stage One: Soulcoiler Initiation",
+              "isIntermission": false
+            },
+            {
+              "id": 2,
+              "name": "Intermission: Ritual of Awakening",
+              "isIntermission": true
+            },
+            {
+              "id": 3,
+              "name": "Stage Two: Uncoiling",
+              "isIntermission": false
+            }
+          ]
+        }
+      ],
+      "playerDetails": {
+        "data": {
+          "playerDetails": {
+            "tanks": [
+              {
+                "name": "楠柯一梦丶",
+                "id": 2,
+                "guid": 98717481,
+                "type": "Druid",
+                "server": "燃烧之刃",
+                "region": "CN",
+                "icon": "Druid-Guardian",
+                "specs": [
+                  {
+                    "spec": "Guardian",
+                    "count": 1
+                  }
+                ],
+                "minItemLevel": 339,
+                "maxItemLevel": 339,
+                "potionUse": 0,
+                "healthstoneUse": 0,
+                "combatantInfo": []
+              }
+            ],
+            "dps": [
+              {
+                "name": "牛奶芝士干杯",
+                "id": 21,
+                "guid": 89925791,
+                "type": "Druid",
+                "server": "伊森利恩",
+                "region": "CN",
+                "icon": "Druid-Feral",
+                "specs": [
+                  {
+                    "spec": "Feral",
+                    "count": 1
+                  }
+                ],
+                "minItemLevel": 339,
+                "maxItemLevel": 339,
+                "potionUse": 0,
+                "healthstoneUse": 0,
+                "combatantInfo": []
+              },
+              {
+                "name": "为甚么还不跑",
+                "id": 68,
+                "guid": 95774890,
+                "type": "DemonHunter",
+                "server": "冰风岗",
+                "region": "CN",
+                "icon": "DemonHunter-Devourer",
+                "specs": [
+                  {
+                    "spec": "Devourer",
+                    "count": 1
+                  }
+                ],
+                "minItemLevel": 338,
+                "maxItemLevel": 338,
+                "potionUse": 0,
+                "healthstoneUse": 0,
+                "combatantInfo": []
+              },
+              {
+                "name": "出拳极有章法",
+                "id": 13,
+                "guid": 112038113,
+                "type": "Monk",
+                "server": "国王之谷",
+                "region": "CN",
+                "icon": "Monk-Windwalker",
+                "specs": [
+                  {
+                    "spec": "Windwalker",
+                    "count": 1
+                  }
+                ],
+                "minItemLevel": 339,
+                "maxItemLevel": 339,
+                "potionUse": 0,
+                "healthstoneUse": 0,
+                "combatantInfo": []
+              },
+              {
+                "name": "猛禽黑羽",
+                "id": 7,
+                "guid": 106147021,
+                "type": "Warrior",
+                "server": "罗宁",
+                "region": "CN",
+                "icon": "Warrior-Arms",
+                "specs": [
+                  {
+                    "spec": "Arms",
+                    "count": 1
+                  }
+                ],
+                "minItemLevel": 335,
+                "maxItemLevel": 335,
+                "potionUse": 0,
+                "healthstoneUse": 0,
+                "combatantInfo": []
+              },
+              {
+                "name": "尼古丨喵喵",
+                "id": 6,
+                "guid": 138061412,
+                "type": "Paladin",
+                "server": "贫瘠之地",
+                "region": "CN",
+                "icon": "Paladin-Retribution",
+                "specs": [
+                  {
+                    "spec": "Retribution",
+                    "count": 1
+                  }
+                ],
+                "minItemLevel": 338,
+                "maxItemLevel": 338,
+                "potionUse": 0,
+                "healthstoneUse": 0,
+                "combatantInfo": []
+              },
+              {
+                "name": "风筝丶",
+                "id": 67,
+                "guid": 66719031,
+                "type": "Hunter",
+                "server": "凤凰之神",
+                "region": "CN",
+                "icon": "Hunter-BeastMastery",
+                "specs": [
+                  {
+                    "spec": "BeastMastery",
+                    "count": 1
+                  }
+                ],
+                "minItemLevel": 338,
+                "maxItemLevel": 338,
+                "potionUse": 0,
+                "healthstoneUse": 0,
+                "combatantInfo": []
+              },
+              {
+                "name": "一条大鲟鱼",
+                "id": 12,
+                "guid": 69545280,
+                "type": "DemonHunter",
+                "server": "白银之手",
+                "region": "CN",
+                "icon": "DemonHunter-Havoc",
+                "specs": [
+                  {
+                    "spec": "Havoc",
+                    "count": 1
+                  }
+                ],
+                "minItemLevel": 337,
+                "maxItemLevel": 337,
+                "potionUse": 0,
+                "healthstoneUse": 0,
+                "combatantInfo": []
+              },
+              {
+                "name": "贯一",
+                "id": 64,
+                "guid": 107514309,
+                "type": "Rogue",
+                "server": "死亡之翼",
+                "region": "CN",
+                "icon": "Rogue-Subtlety",
+                "specs": [
+                  {
+                    "spec": "Subtlety",
+                    "count": 1
+                  }
+                ],
+                "minItemLevel": 339,
+                "maxItemLevel": 339,
+                "potionUse": 0,
+                "healthstoneUse": 0,
+                "combatantInfo": []
+              },
+              {
+                "name": "中野四叶",
+                "id": 17,
+                "guid": 117158757,
+                "type": "Evoker",
+                "server": "白银之手",
+                "region": "CN",
+                "icon": "Evoker-Augmentation",
+                "specs": [
+                  {
+                    "spec": "Augmentation",
+                    "count": 1
+                  }
+                ],
+                "minItemLevel": 338,
+                "maxItemLevel": 338,
+                "potionUse": 0,
+                "healthstoneUse": 0,
+                "combatantInfo": []
+              },
+              {
+                "name": "栖雾闻霜",
+                "id": 14,
+                "guid": 75525045,
+                "type": "DeathKnight",
+                "server": "布兰卡德",
+                "region": "CN",
+                "icon": "DeathKnight-Frost",
+                "specs": [
+                  {
+                    "spec": "Frost",
+                    "count": 1
+                  }
+                ],
+                "minItemLevel": 339,
+                "maxItemLevel": 339,
+                "potionUse": 0,
+                "healthstoneUse": 0,
+                "combatantInfo": []
+              },
+              {
+                "name": "术兜兜",
+                "id": 19,
+                "guid": 111864014,
+                "type": "Warlock",
+                "server": "罗宁",
+                "region": "CN",
+                "icon": "Warlock-Affliction",
+                "specs": [
+                  {
+                    "spec": "Affliction",
+                    "count": 1
+                  }
+                ],
+                "minItemLevel": 338,
+                "maxItemLevel": 338,
+                "potionUse": 0,
+                "healthstoneUse": 0,
+                "combatantInfo": []
+              },
+              {
+                "name": "选手零零叁",
+                "id": 70,
+                "guid": 71594131,
+                "type": "Priest",
+                "server": "白银之手",
+                "region": "CN",
+                "icon": "Priest-Shadow",
+                "specs": [
+                  {
+                    "spec": "Shadow",
+                    "count": 1
+                  }
+                ],
+                "minItemLevel": 338,
+                "maxItemLevel": 338,
+                "potionUse": 0,
+                "healthstoneUse": 0,
+                "combatantInfo": []
+              },
+              {
+                "name": "冷雪飞",
+                "id": 16,
+                "guid": 96407673,
+                "type": "Mage",
+                "server": "冰风岗",
+                "region": "CN",
+                "icon": "Mage-Arcane",
+                "specs": [
+                  {
+                    "spec": "Arcane",
+                    "count": 1
+                  }
+                ],
+                "minItemLevel": 338,
+                "maxItemLevel": 338,
+                "potionUse": 0,
+                "healthstoneUse": 0,
+                "combatantInfo": []
+              },
+              {
+                "name": "郝睡觉了",
+                "id": 66,
+                "guid": 111361336,
+                "type": "DeathKnight",
+                "server": "罗宁",
+                "region": "CN",
+                "icon": "DeathKnight-Frost",
+                "specs": [
+                  {
+                    "spec": "Frost",
+                    "count": 1
+                  }
+                ],
+                "minItemLevel": 339,
+                "maxItemLevel": 339,
+                "potionUse": 0,
+                "healthstoneUse": 0,
+                "combatantInfo": []
+              },
+              {
+                "name": "丷只會這個丷",
+                "id": 20,
+                "guid": 118072418,
+                "type": "DeathKnight",
+                "server": "白银之手",
+                "region": "CN",
+                "icon": "DeathKnight-Frost",
+                "specs": [
+                  {
+                    "spec": "Frost",
+                    "count": 1
+                  }
+                ],
+                "minItemLevel": 336,
+                "maxItemLevel": 336,
+                "potionUse": 0,
+                "healthstoneUse": 0,
+                "combatantInfo": []
+              },
+              {
+                "name": "想吃火龙果",
+                "id": 4,
+                "guid": 106905874,
+                "type": "Evoker",
+                "server": "死亡之翼",
+                "region": "CN",
+                "icon": "Evoker-Augmentation",
+                "specs": [
+                  {
+                    "spec": "Augmentation",
+                    "count": 1
+                  }
+                ],
+                "minItemLevel": 337,
+                "maxItemLevel": 337,
+                "potionUse": 0,
+                "healthstoneUse": 0,
+                "combatantInfo": []
+              },
+              {
+                "name": "别羡慕哥手法",
+                "id": 65,
+                "guid": 91315105,
+                "type": "Rogue",
+                "server": "天谴之门",
+                "region": "CN",
+                "icon": "Rogue-Subtlety",
+                "specs": [
+                  {
+                    "spec": "Subtlety",
+                    "count": 1
+                  }
+                ],
+                "minItemLevel": 336,
+                "maxItemLevel": 336,
+                "potionUse": 0,
+                "healthstoneUse": 0,
+                "combatantInfo": []
+              }
+            ],
+            "healers": [
+              {
+                "name": "无穷大萨满",
+                "id": 15,
+                "guid": 111686845,
+                "type": "Shaman",
+                "server": "白银之手",
+                "region": "CN",
+                "icon": "Shaman-Restoration",
+                "specs": [
+                  {
+                    "spec": "Restoration",
+                    "count": 1
+                  }
+                ],
+                "minItemLevel": 337,
+                "maxItemLevel": 337,
+                "potionUse": 0,
+                "healthstoneUse": 0,
+                "combatantInfo": []
+              },
+              {
+                "name": "譕丶痕",
+                "id": 69,
+                "guid": 108190823,
+                "type": "Priest",
+                "server": "白银之手",
+                "region": "CN",
+                "icon": "Priest-Holy",
+                "specs": [
+                  {
+                    "spec": "Holy",
+                    "count": 1
+                  }
+                ],
+                "minItemLevel": 338,
+                "maxItemLevel": 338,
+                "potionUse": 0,
+                "healthstoneUse": 0,
+                "combatantInfo": []
+              }
+            ]
+          }
+        }
+      },
+      "masterData": {
+        "actors": [
+          {
+            "id": 1,
+            "name": "丝丝回忆",
+            "server": "血色十字军",
+            "subType": "Priest"
+          },
+          {
+            "id": 2,
+            "name": "楠柯一梦丶",
+            "server": "燃烧之刃",
+            "subType": "Druid"
+          },
+          {
+            "id": 3,
+            "name": "泡茉",
+            "server": "回音山",
+            "subType": "Mage"
+          },
+          {
+            "id": 4,
+            "name": "想吃火龙果",
+            "server": "死亡之翼",
+            "subType": "Evoker"
+          },
+          {
+            "id": 5,
+            "name": "选手零零肆",
+            "server": "白银之手",
+            "subType": "Warlock"
+          },
+          {
+            "id": 6,
+            "name": "尼古丨喵喵",
+            "server": "贫瘠之地",
+            "subType": "Paladin"
+          },
+          {
+            "id": 7,
+            "name": "猛禽黑羽",
+            "server": "罗宁",
+            "subType": "Warrior"
+          },
+          {
+            "id": 12,
+            "name": "一条大鲟鱼",
+            "server": "白银之手",
+            "subType": "DemonHunter"
+          },
+          {
+            "id": 13,
+            "name": "出拳极有章法",
+            "server": "国王之谷",
+            "subType": "Monk"
+          },
+          {
+            "id": 14,
+            "name": "栖雾闻霜",
+            "server": "布兰卡德",
+            "subType": "DeathKnight"
+          },
+          {
+            "id": 15,
+            "name": "无穷大萨满",
+            "server": "白银之手",
+            "subType": "Shaman"
+          },
+          {
+            "id": 16,
+            "name": "冷雪飞",
+            "server": "冰风岗",
+            "subType": "Mage"
+          },
+          {
+            "id": 17,
+            "name": "中野四叶",
+            "server": "白银之手",
+            "subType": "Evoker"
+          },
+          {
+            "id": 18,
+            "name": "不要乱倒垃圾",
+            "server": "萨格拉斯",
+            "subType": "Shaman"
+          },
+          {
+            "id": 19,
+            "name": "术兜兜",
+            "server": "罗宁",
+            "subType": "Warlock"
+          },
+          {
+            "id": 20,
+            "name": "丷只會這個丷",
+            "server": "白银之手",
+            "subType": "DeathKnight"
+          },
+          {
+            "id": 21,
+            "name": "牛奶芝士干杯",
+            "server": "伊森利恩",
+            "subType": "Druid"
+          },
+          {
+            "id": 64,
+            "name": "贯一",
+            "server": "死亡之翼",
+            "subType": "Rogue"
+          },
+          {
+            "id": 65,
+            "name": "别羡慕哥手法",
+            "server": "天谴之门",
+            "subType": "Rogue"
+          },
+          {
+            "id": 66,
+            "name": "郝睡觉了",
+            "server": "罗宁",
+            "subType": "DeathKnight"
+          },
+          {
+            "id": 67,
+            "name": "风筝丶",
+            "server": "凤凰之神",
+            "subType": "Hunter"
+          },
+          {
+            "id": 68,
+            "name": "为甚么还不跑",
+            "server": "冰风岗",
+            "subType": "DemonHunter"
+          },
+          {
+            "id": 69,
+            "name": "譕丶痕",
+            "server": "白银之手",
+            "subType": "Priest"
+          },
+          {
+            "id": 70,
+            "name": "选手零零叁",
+            "server": "白银之手",
+            "subType": "Priest"
+          },
+          {
+            "id": 134,
+            "name": "只会這個",
+            "server": "白银之手",
+            "subType": "Warrior"
+          },
+          {
+            "id": 137,
+            "name": "紅袖添香灬",
+            "server": "罗宁",
+            "subType": "DeathKnight"
+          },
+          {
+            "id": 143,
+            "name": "Dantyan",
+            "server": "天谴之门",
+            "subType": "Mage"
+          },
+          {
+            "id": 188,
+            "name": "芜碘公园",
+            "server": "死亡之翼",
+            "subType": "Rogue"
+          },
+          {
+            "id": 263,
+            "name": "白菜丶饺子",
+            "server": "冰风岗",
+            "subType": "Unknown"
+          },
+          {
+            "id": 267,
+            "name": "牧云清歌丿丶",
+            "server": "冰风岗",
+            "subType": "Unknown"
+          },
+          {
+            "id": 270,
+            "name": "圣光无爱",
+            "server": "冰风岗",
+            "subType": "Unknown"
+          },
+          {
+            "id": 271,
+            "name": "御清风",
+            "server": "冰风岗",
+            "subType": "Unknown"
+          },
+          {
+            "id": 272,
+            "name": "遁灬地贼公",
+            "server": "冰风岗",
+            "subType": "Unknown"
+          },
+          {
+            "id": 273,
+            "name": "帅犇犇",
+            "server": "冰风岗",
+            "subType": "Unknown"
+          },
+          {
+            "id": 274,
+            "name": "飞鸟集",
+            "server": "冰风岗",
+            "subType": "Unknown"
+          },
+          {
+            "id": 275,
+            "name": "风随心动灬夏",
+            "server": "轻风之语",
+            "subType": "Unknown"
+          },
+          {
+            "id": 276,
+            "name": "望浔",
+            "server": "冰风岗",
+            "subType": "Unknown"
+          },
+          {
+            "id": 277,
+            "name": "名字长人品好",
+            "server": "奈萨里奥",
+            "subType": "Unknown"
+          },
+          {
+            "id": 278,
+            "name": "四周三月",
+            "server": "冰风岗",
+            "subType": "Unknown"
+          },
+          {
+            "id": 279,
+            "name": "Todesritter",
+            "server": "冰风岗",
+            "subType": "Unknown"
+          },
+          {
+            "id": 280,
+            "name": "枫语嫣云",
+            "server": "烈焰荆棘",
+            "subType": "Unknown"
+          },
+          {
+            "id": 281,
+            "name": "天香琉璃",
+            "server": "冰风岗",
+            "subType": "Unknown"
+          },
+          {
+            "id": 282,
+            "name": "Luck",
+            "server": "冰风岗",
+            "subType": "Unknown"
+          },
+          {
+            "id": 283,
+            "name": "Depapepe",
+            "server": "冰风岗",
+            "subType": "Unknown"
+          },
+          {
+            "id": 284,
+            "name": "西行寺幽忧子",
+            "server": "冰风岗",
+            "subType": "Unknown"
+          },
+          {
+            "id": 285,
+            "name": "狙擊你的心",
+            "server": "冰风岗",
+            "subType": "Unknown"
+          },
+          {
+            "id": 287,
+            "name": "黑火将军",
+            "server": "冰风岗",
+            "subType": "Unknown"
+          },
+          {
+            "id": 288,
+            "name": "我才不在意",
+            "server": "冰风岗",
+            "subType": "Unknown"
+          },
+          {
+            "id": 289,
+            "name": "鲁本丶晨曦",
+            "server": "冰风岗",
+            "subType": "Unknown"
+          },
+          {
+            "id": 290,
+            "name": "套子里养鳄鱼",
+            "server": "冰风岗",
+            "subType": "Unknown"
+          },
+          {
+            "id": 291,
+            "name": "玛丽安钻机",
+            "server": "冰风岗",
+            "subType": "Unknown"
+          },
+          {
+            "id": 292,
+            "name": "杨梅果",
+            "server": "燃烧之刃",
+            "subType": "Unknown"
+          },
+          {
+            "id": 293,
+            "name": "灰烬冰封",
+            "server": "冰风岗",
+            "subType": "Unknown"
+          },
+          {
+            "id": 294,
+            "name": "听风任雨下",
+            "server": "冰风岗",
+            "subType": "Unknown"
+          },
+          {
+            "id": 295,
+            "name": "没味",
+            "server": "凤凰之神",
+            "subType": "Unknown"
+          },
+          {
+            "id": 296,
+            "name": "喬布琪",
+            "server": "冰风岗",
+            "subType": "Unknown"
+          },
+          {
+            "id": 297,
+            "name": "这道题我会",
+            "server": "冰风岗",
+            "subType": "Unknown"
+          },
+          {
+            "id": 298,
+            "name": "尘外刀",
+            "server": "影之哀伤",
+            "subType": "Unknown"
+          },
+          {
+            "id": 299,
+            "name": "都不涌衣",
+            "server": "贫瘠之地",
+            "subType": "Unknown"
+          },
+          {
+            "id": 300,
+            "name": "叫牧士",
+            "server": "燃烧之刃",
+            "subType": "Unknown"
+          },
+          {
+            "id": 301,
+            "name": "Nini",
+            "server": "凤凰之神",
+            "subType": "Unknown"
+          },
+          {
+            "id": 302,
+            "name": "鳥不得",
+            "server": "白银之手",
+            "subType": "Unknown"
+          },
+          {
+            "id": 303,
+            "name": "愔丶",
+            "server": "格瑞姆巴托",
+            "subType": "Unknown"
+          },
+          {
+            "id": 304,
+            "name": "Haujyujyut",
+            "server": "冰风岗",
+            "subType": "Unknown"
+          },
+          {
+            "id": 305,
+            "name": "孤独飘影",
+            "server": "雷斧堡垒",
+            "subType": "Unknown"
+          },
+          {
+            "id": 306,
+            "name": "Money",
+            "server": "冰风岗",
+            "subType": "Unknown"
+          },
+          {
+            "id": 307,
+            "name": "繁花似锦乄",
+            "server": "冰风岗",
+            "subType": "Unknown"
+          },
+          {
+            "id": 308,
+            "name": "圣光晓骑士",
+            "server": "冰风岗",
+            "subType": "Unknown"
+          },
+          {
+            "id": 309,
+            "name": "瘋舞天痕",
+            "server": "冰风岗",
+            "subType": "Unknown"
+          },
+          {
+            "id": 310,
+            "name": "小狮子的儿子",
+            "server": "冰风岗",
+            "subType": "Unknown"
+          },
+          {
+            "id": 311,
+            "name": "Melia",
+            "server": "冰风岗",
+            "subType": "Unknown"
+          },
+          {
+            "id": 312,
+            "name": "致命换弹丶",
+            "server": "冰风岗",
+            "subType": "Unknown"
+          },
+          {
+            "id": 313,
+            "name": "重蟹",
+            "server": "回音山",
+            "subType": "Unknown"
+          },
+          {
+            "id": 314,
+            "name": "选手零零發",
+            "server": "白银之手",
+            "subType": "Warrior"
+          },
+          {
+            "id": 337,
+            "name": "康不了一点丶",
+            "server": "罗宁",
+            "subType": "Shaman"
+          },
+          {
+            "id": 338,
+            "name": "何因不归去",
+            "server": "格瑞姆巴托",
+            "subType": "Priest"
+          }
+        ]
+      }
+    }
+  }
+}

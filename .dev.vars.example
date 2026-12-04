@@ -1,0 +1,3 @@
+# Copia a .dev.vars (no se versiona). Crea el cliente en https://www.warcraftlogs.com/api/clients/
+WCL_CLIENT_ID=
+WCL_CLIENT_SECRET=

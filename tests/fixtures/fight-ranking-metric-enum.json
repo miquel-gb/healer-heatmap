@@ -1,0 +1,31 @@
+{
+  "__type": {
+    "name": "FightRankingMetricType",
+    "enumValues": [
+      {
+        "name": "default",
+        "description": "Choose an appropriate default depending on the other selected parameters."
+      },
+      {
+        "name": "execution",
+        "description": "A metric that rewards minimizing deaths and damage taken."
+      },
+      {
+        "name": "feats",
+        "description": "Feats of strength in WoW or Challenges in FF."
+      },
+      {
+        "name": "score",
+        "description": "For Mythic+ dungeons in WoW, represents the team's score. Used for ESO trials and dungeons also."
+      },
+      {
+        "name": "speed",
+        "description": "Speed metric, based off the duration of the fight."
+      },
+      {
+        "name": "progress",
+        "description": "Progress metric, based off when the fight was defeated."
+      }
+    ]
+  }
+}

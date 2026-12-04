@@ -1,0 +1,17 @@
+# Catálogo de CDs de healers (SPEC.md §6).
+# BORRADOR copiado de la ficha: los IDs NO están verificados. Se revisa en el hito 5 con `pnpm tools discover-cds`.
+RestoDruid:
+  - {id: 740,    name: Tranquility,        cd: 180, kind: raid_cd}
+Mistweaver:
+  - {id: 115310, name: Revival,            cd: 180, kind: raid_cd}
+RestoShaman:
+  - {id: 98008,  name: Spirit Link Totem,  cd: 180, kind: raid_cd}
+  - {id: 108280, name: Healing Tide Totem, cd: 180, kind: raid_cd}
+HolyPaladin:
+  - {id: 31821,  name: Aura Mastery,       cd: 180, kind: raid_cd}
+HolyPriest:
+  - {id: 64843,  name: Divine Hymn,        cd: 180, kind: raid_cd}
+DiscPriest:
+  - {id: 62618,  name: Power Word Barrier, cd: 180, kind: raid_cd}
+Preservation:
+  - {id: 363534, name: Rewind,             cd: 240, kind: raid_cd}

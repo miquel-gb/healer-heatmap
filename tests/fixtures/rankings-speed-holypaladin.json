@@ -1,0 +1,430 @@
+{
+  "worldData": {
+    "encounter": {
+      "name": "Nek'zali the Soulcoiler",
+      "fightRankings": {
+        "page": 1,
+        "hasMorePages": true,
+        "count": 50,
+        "rankings": [
+          {
+            "server": {
+              "id": 407,
+              "name": "Blackmoore",
+              "region": "EU"
+            },
+            "duration": 223029,
+            "startTime": 1796235348584,
+            "report": {
+              "code": "yH78wTQRhYxZzM3C",
+              "fightID": 3,
+              "startTime": 1796234694884
+            },
+            "damageTaken": 198776656,
+            "deaths": 0,
+            "tanks": 2,
+            "healers": 3,
+            "melee": 8,
+            "ranged": 7,
+            "guild": {
+              "id": 476256,
+              "name": "My Way to Skill",
+              "faction": 1
+            },
+            "bracketData": 336.85
+          },
+          {
+            "server": {
+              "id": 350,
+              "name": "Twisting Nether",
+              "region": "EU"
+            },
+            "duration": 223394,
+            "startTime": 1794767536947,
+            "report": {
+              "code": "9D1FBzJ4vnGgZPmX",
+              "fightID": 15,
+              "startTime": 1794765240119
+            },
+            "damageTaken": 237699308,
+            "deaths": 0,
+            "tanks": 2,
+            "healers": 3,
+            "melee": 5,
+            "ranged": 10,
+            "guild": {
+              "id": 12670,
+              "name": "The Next Step",
+              "faction": 1
+            },
+            "bracketData": 337.55
+          },
+          {
+            "server": {
+              "id": 334,
+              "name": "Stormrage",
+              "region": "EU"
+            },
+            "duration": 223733,
+            "startTime": 1795634982448,
+            "report": {
+              "code": "7VanLrc2gRHxkpN9",
+              "fightID": 2,
+              "startTime": 1795634261503
+            },
+            "damageTaken": 216531216,
+            "deaths": 0,
+            "tanks": 2,
+            "healers": 2,
+            "melee": 7,
+            "ranged": 9,
+            "guild": {
+              "id": 251,
+              "name": "Avalerion",
+              "faction": 0
+            },
+            "bracketData": 336.65
+          },
+          {
+            "server": {
+              "id": 526,
+              "name": "아즈샤라",
+              "region": "KR"
+            },
+            "duration": 225638,
+            "startTime": 1794740784211,
+            "report": {
+              "code": "hYaMkKHApQFJzb1t",
+              "fightID": 3,
+              "startTime": 1794740552505
+            },
+            "damageTaken": 205354011,
+            "deaths": 0,
+            "tanks": 2,
+            "healers": 3,
+            "melee": 5,
+            "ranged": 10,
+            "guild": {
+              "id": 785105,
+              "name": "그럴꺼면 나가서 허수아비나 치세요",
+              "faction": 1
+            },
+            "bracketData": 338
+          },
+          {
+            "server": {
+              "id": 435,
+              "name": "Gul'dan",
+              "region": "EU"
+            },
+            "duration": 225917,
+            "startTime": 1796320969693,
+            "report": {
+              "code": "9yDTk1zVYq3hAXaP",
+              "fightID": 3,
+              "startTime": 1796319516666
+            },
+            "damageTaken": 222096962,
+            "deaths": 2,
+            "tanks": 2,
+            "healers": 3,
+            "melee": 5,
+            "ranged": 10,
+            "guild": {
+              "id": 18347,
+              "name": "Divinum",
+              "faction": 1
+            },
+            "bracketData": 335.35
+          },
+          {
+            "server": {
+              "id": 38,
+              "name": "Bleeding Hollow",
+              "region": "US"
+            },
+            "duration": 226064,
+            "startTime": 1793756406100,
+            "report": {
+              "code": "zf6MH9RX3jxQBvV1",
+              "fightID": 13,
+              "startTime": 1793753964457
+            },
+            "damageTaken": 189978881,
+            "deaths": 0,
+            "tanks": 2,
+            "healers": 3,
+            "melee": 7,
+            "ranged": 8,
+            "guild": {
+              "id": 627,
+              "name": "Resonate",
+              "faction": 1
+            },
+            "bracketData": 336.2
+          },
+          {
+            "server": {
+              "id": 427,
+              "name": "Eredar",
+              "region": "EU"
+            },
+            "duration": 226488,
+            "startTime": 1796235544152,
+            "report": {
+              "code": "4CkNLWG7tH6FVdg3",
+              "fightID": 4,
+              "startTime": 1796234618394
+            },
+            "damageTaken": 205341591,
+            "deaths": 1,
+            "tanks": 2,
+            "healers": 3,
+            "melee": 4,
+            "ranged": 11,
+            "guild": {
+              "id": 572562,
+              "name": "Shattered",
+              "faction": 1
+            },
+            "bracketData": 337.3
+          },
+          {
+            "server": {
+              "id": 335,
+              "name": "Stormreaver",
+              "region": "EU"
+            },
+            "duration": 227607,
+            "startTime": 1795709313516,
+            "report": {
+              "code": "9nZxmphkDVfGPqyL",
+              "fightID": 5,
+              "startTime": 1795708656357
+            },
+            "damageTaken": 226067319,
+            "deaths": 0,
+            "tanks": 2,
+            "healers": 3,
+            "melee": 6,
+            "ranged": 9,
+            "guild": {
+              "id": 28064,
+              "name": "Slack",
+              "faction": 1
+            },
+            "bracketData": 337.5
+          },
+          {
+            "server": {
+              "id": 283,
+              "name": "Draenor",
+              "region": "EU"
+            },
+            "duration": 230047,
+            "startTime": 1795979215002,
+            "report": {
+              "code": "PnWAywVhk4Qbf3XY",
+              "fightID": 1,
+              "startTime": 1795978550460
+            },
+            "damageTaken": 266707699,
+            "deaths": 2,
+            "tanks": 2,
+            "healers": 3,
+            "melee": 7,
+            "ranged": 8,
+            "guild": {
+              "id": 624686,
+              "name": "Who Asked",
+              "faction": 1
+            },
+            "bracketData": 337.65
+          },
+          {
+            "server": {
+              "id": 329,
+              "name": "Silvermoon",
+              "region": "EU"
+            },
+            "duration": 230584,
+            "startTime": 1794424576143,
+            "report": {
+              "code": "WYMhypV68TnArfKz",
+              "fightID": 2,
+              "startTime": 1794424197248
+            },
+            "damageTaken": 246178548,
+            "deaths": 5,
+            "tanks": 2,
+            "healers": 2,
+            "melee": 8,
+            "ranged": 8,
+            "guild": {
+              "id": 646899,
+              "name": "Deception Red",
+              "faction": 0
+            },
+            "bracketData": 335
+          },
+          {
+            "server": {
+              "id": 720,
+              "name": "死亡之翼",
+              "region": "CN"
+            },
+            "duration": 230674,
+            "startTime": 1795695343057,
+            "report": {
+              "code": "41rhZQpztWbNGMqB",
+              "fightID": 1,
+              "startTime": 1795695222260
+            },
+            "damageTaken": 221742360,
+            "deaths": 0,
+            "tanks": 2,
+            "healers": 2,
+            "melee": 6,
+            "ranged": 10,
+            "guild": {
+              "id": 828762,
+              "name": "红莲净土-悄团",
+              "faction": 0
+            },
+            "bracketData": 337
+          },
+          {
+            "server": {
+              "id": 874,
+              "name": "雷克萨",
+              "region": "CN"
+            },
+            "duration": 231275,
+            "startTime": 1795090018698,
+            "report": {
+              "code": "v7dH8MyhAtamYJZx",
+              "fightID": 3,
+              "startTime": 1795089615447
+            },
+            "damageTaken": 248669473,
+            "deaths": 1,
+            "tanks": 2,
+            "healers": 3,
+            "melee": 8,
+            "ranged": 7,
+            "guild": {
+              "id": 573179,
+              "name": "THE SHADOWS",
+              "faction": 0
+            },
+            "bracketData": 337.3
+          },
+          {
+            "server": {
+              "id": 122,
+              "name": "Icecrown",
+              "region": "US"
+            },
+            "duration": 232227,
+            "startTime": 1794448813933,
+            "report": {
+              "code": "gBwmXtWdh2xfFTY4",
+              "fightID": 2,
+              "startTime": 1794447929799
+            },
+            "damageTaken": 256454981,
+            "deaths": 0,
+            "tanks": 2,
+            "healers": 3,
+            "melee": 6,
+            "ranged": 9,
+            "guild": {
+              "id": 395,
+              "name": "Vindicatum",
+              "faction": 0
+            },
+            "bracketData": 336.35
+          },
+          {
+            "server": {
+              "id": 320,
+              "name": "Ragnaros",
+              "region": "EU"
+            },
+            "duration": 232268,
+            "startTime": 1795633460226,
+            "report": {
+              "code": "WqVGaHw4hJC2XYMN",
+              "fightID": 1,
+              "startTime": 1795633100073
+            },
+            "damageTaken": 184660493,
+            "deaths": 0,
+            "tanks": 2,
+            "healers": 2,
+            "melee": 6,
+            "ranged": 10,
+            "guild": {
+              "id": 566533,
+              "name": "Interstellar Bum Orcs",
+              "faction": 1
+            },
+            "bracketData": 336.55
+          },
+          {
+            "server": {
+              "id": 526,
+              "name": "아즈샤라",
+              "region": "KR"
+            },
+            "duration": 233203,
+            "startTime": 1795172642959,
+            "report": {
+              "code": "LVRybZMmgpn3hCrK",
+              "fightID": 2,
+              "startTime": 1795172395703
+            },
+            "damageTaken": 231666013,
+            "deaths": 0,
+            "tanks": 2,
+            "healers": 4,
+            "melee": 6,
+            "ranged": 8,
+            "guild": {
+              "id": 632860,
+              "name": "신기하게 생겼어",
+              "faction": 1
+            },
+            "bracketData": 338.1
+          },
+          {
+            "server": {
+              "id": 222,
+              "name": "Tichondrius",
+              "region": "US"
+            },
+            "duration": 234030,
+            "startTime": 1796176336524,
+            "report": {
+              "code": "xP7w6vRtMN8bKLDH",
+              "fightID": 6,
+              "startTime": 1796174861953
+            },
+            "damageTaken": 215155553,
+            "deaths": 3,
+            "tanks": 2,
+            "healers": 3,
+            "melee": 6,
+            "ranged": 9,
+            "guild": {
+              "id": 450815,
+              "name": "Incarnate",
+              "faction": 1
+            },
+            "bracketData": 336.15
+          }
+        ]
+      }
+    }
+  }
+}

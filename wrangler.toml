@@ -1,0 +1,17 @@
+# Cloudflare Pages + Functions + D1
+name = "wcl-cd-heatmap"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
+# Hito 8: pasará a ser la salida de Vite (dist)
+pages_build_output_dir = "public"
+
+[vars]
+# Caducidad de metadatos de juego (zonas, clases/specs), en horas
+GAME_META_TTL_HOURS = "24"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "wcl-cd-heatmap"
+# Placeholder para desarrollo local; el ID real se pone en el hito 10 (deploy)
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
