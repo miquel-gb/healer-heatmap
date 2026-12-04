@@ -1,0 +1,50 @@
+# Warcraft Logs API findings
+
+Facts verified against the live API (v2 client endpoint). Dates are when they were checked.
+
+## Points cost (2026-12-04, `pnpm tools measure-cost`)
+
+| Query | Points |
+| --- | --- |
+| Any query (minimum, e.g. only `rateLimitData`) | 1 |
+| Zones (`worldData.expansions`) | ~4.5 |
+| Classes/specs (`gameData.classes`) | 1 |
+| `fightRankings`, one page (50 entries), with or without `filter` | ~1 |
+| Fight details (fights + phases + playerDetails + actors) | 3 |
+| Healer CD casts (filtered by `ability.id`) | 1 |
+| Enemy casts, unfiltered + `masterData.abilities` | 2 |
+| `table(dataType: DamageTaken)` | 1 |
+
+Limit: 3600 points/hour (no subscription).
+
+## Class/spec IDs (2026-12-04)
+
+`gameData.classes` matches the website examples: Monk 5 (Mistweaver 2), Paladin 6 (Holy 1),
+Priest 7 (Holy 2), Evoker 13 (Preservation 2). IDs are still always read from the API.
+
+## `FightRankingMetricType` (2026-12-04)
+
+Values are lowercase: `default`, `execution`, `feats`, `score`, `speed`, … We use `speed` and `execution`.
+
+## `fightRankings` behaviour (2026-12-04)
+
+- On errors WCL answers HTTP 200 with `fightRankings: { "error": "..." }`
+  (e.g. `Invalid raid zone specified.` for PTR zones).
+- `filter` is applied **after** paging: each API page contains the matches among 50 unfiltered
+  entries (`count` is 50, `hasMorePages` stays true). To reach 25 kills with a rare composition
+  we must request several pages (e.g. `6.1.2` on boss 3470 Mythic: 21 kills in 10 pages).
+- The website applies the same filter over 500 unfiltered entries per page (10 API pages).
+  Its "Rank" column is the global unfiltered rank.
+- **API `filter` = website `search=`**: `6.1.2` on zone 53 / boss 3470 / Mythic / Speed returned
+  the same 21 kills in the same order on both (`pnpm tools rankings ... --filter 6.1.2`).
+- Durations: the website truncates to whole seconds.
+
+## Composition count semantics (2026-12-04, `pnpm tools comp-semantics`)
+
+A count `N` in `<classId>.<specId>.<N>` means **exactly N** players of that spec:
+on boss 3470 Mythic (first 3 pages) `6.1.-1` → 71 kills, `6.1.1` → 64, `6.1.2` → 7;
+`6.1.1` and `6.1.2` are disjoint and add up to `6.1.-1`. playerDetails of sampled kills
+showed exactly 1 and 2 Holy Paladins respectively.
+
+The filter does not restrict specs that are not listed, so an exact composition
+(no additional healers) still requires the local composition-signature check.

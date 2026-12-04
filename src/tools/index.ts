@@ -1,9 +1,13 @@
 import { ping } from "./ping";
 import { measureCost } from "./measureCost";
+import { rankings } from "./rankings";
+import { compSemantics } from "./compSemantics";
 
 const commands: Record<string, (args: string[]) => Promise<void>> = {
   ping: () => ping(),
   "measure-cost": (args) => measureCost(args),
+  rankings: (args) => rankings(args),
+  "comp-semantics": (args) => compSemantics(args),
 };
 
 const [cmd, ...args] = process.argv.slice(2);

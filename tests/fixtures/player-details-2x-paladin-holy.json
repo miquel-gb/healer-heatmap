@@ -1,0 +1,412 @@
+{
+  "data": {
+    "playerDetails": {
+      "healers": [
+        {
+          "name": "我一杯又一杯",
+          "id": 5,
+          "guid": 45819256,
+          "type": "Paladin",
+          "server": "主宰之剑",
+          "region": "CN",
+          "icon": "Paladin-Holy",
+          "specs": [
+            {
+              "spec": "Holy",
+              "count": 1
+            }
+          ],
+          "minItemLevel": 336,
+          "maxItemLevel": 336,
+          "potionUse": 0,
+          "healthstoneUse": 0,
+          "combatantInfo": []
+        },
+        {
+          "name": "西瓜摇摇冰",
+          "id": 4,
+          "guid": 77451303,
+          "type": "Paladin",
+          "server": "白银之手",
+          "region": "CN",
+          "icon": "Paladin-Holy",
+          "specs": [
+            {
+              "spec": "Holy",
+              "count": 1
+            }
+          ],
+          "minItemLevel": 337,
+          "maxItemLevel": 337,
+          "potionUse": 0,
+          "healthstoneUse": 0,
+          "combatantInfo": []
+        }
+      ],
+      "tanks": [
+        {
+          "name": "一块白巧克力",
+          "id": 3,
+          "guid": 89787510,
+          "type": "Paladin",
+          "server": "燃烧之刃",
+          "region": "CN",
+          "icon": "Paladin-Protection",
+          "specs": [
+            {
+              "spec": "Protection",
+              "count": 1
+            }
+          ],
+          "minItemLevel": 336,
+          "maxItemLevel": 336,
+          "potionUse": 0,
+          "healthstoneUse": 0,
+          "combatantInfo": []
+        },
+        {
+          "name": "鱼苗",
+          "id": 14,
+          "guid": 75355966,
+          "type": "DeathKnight",
+          "server": "卡拉赞",
+          "region": "CN",
+          "icon": "DeathKnight-Blood",
+          "specs": [
+            {
+              "spec": "Blood",
+              "count": 1
+            }
+          ],
+          "minItemLevel": 338,
+          "maxItemLevel": 338,
+          "potionUse": 0,
+          "healthstoneUse": 0,
+          "combatantInfo": []
+        }
+      ],
+      "dps": [
+        {
+          "name": "夹饼变身",
+          "id": 18,
+          "guid": 105208116,
+          "type": "DemonHunter",
+          "server": "血色十字军",
+          "region": "CN",
+          "icon": "DemonHunter-Devourer",
+          "specs": [
+            {
+              "spec": "Devourer",
+              "count": 1
+            }
+          ],
+          "minItemLevel": 337,
+          "maxItemLevel": 337,
+          "potionUse": 0,
+          "healthstoneUse": 0,
+          "combatantInfo": []
+        },
+        {
+          "name": "朮学老师",
+          "id": 11,
+          "guid": 81416218,
+          "type": "Warlock",
+          "server": "格瑞姆巴托",
+          "region": "CN",
+          "icon": "Warlock-Demonology",
+          "specs": [
+            {
+              "spec": "Demonology",
+              "count": 1
+            }
+          ],
+          "minItemLevel": 336,
+          "maxItemLevel": 336,
+          "potionUse": 0,
+          "healthstoneUse": 0,
+          "combatantInfo": []
+        },
+        {
+          "name": "刀刀见肉丶",
+          "id": 13,
+          "guid": 104669333,
+          "type": "DeathKnight",
+          "server": "白银之手",
+          "region": "CN",
+          "icon": "DeathKnight-Unholy",
+          "specs": [
+            {
+              "spec": "Unholy",
+              "count": 1
+            }
+          ],
+          "minItemLevel": 337,
+          "maxItemLevel": 337,
+          "potionUse": 0,
+          "healthstoneUse": 0,
+          "combatantInfo": []
+        },
+        {
+          "name": "丁悄悄丶",
+          "id": 7,
+          "guid": 104252152,
+          "type": "Priest",
+          "server": "神圣之歌",
+          "region": "CN",
+          "icon": "Priest-Shadow",
+          "specs": [
+            {
+              "spec": "Shadow",
+              "count": 1
+            }
+          ],
+          "minItemLevel": 338,
+          "maxItemLevel": 338,
+          "potionUse": 0,
+          "healthstoneUse": 0,
+          "combatantInfo": []
+        },
+        {
+          "name": "看看我的大爪",
+          "id": 19,
+          "guid": 103017907,
+          "type": "Druid",
+          "server": "罗宁",
+          "region": "CN",
+          "icon": "Druid-Balance",
+          "specs": [
+            {
+              "spec": "Balance",
+              "count": 1
+            }
+          ],
+          "minItemLevel": 337,
+          "maxItemLevel": 337,
+          "potionUse": 0,
+          "healthstoneUse": 0,
+          "combatantInfo": []
+        },
+        {
+          "name": "罗兰度",
+          "id": 16,
+          "guid": 110987851,
+          "type": "Warrior",
+          "server": "白银之手",
+          "region": "CN",
+          "icon": "Warrior-Arms",
+          "specs": [
+            {
+              "spec": "Arms",
+              "count": 1
+            }
+          ],
+          "minItemLevel": 337,
+          "maxItemLevel": 337,
+          "potionUse": 0,
+          "healthstoneUse": 0,
+          "combatantInfo": []
+        },
+        {
+          "name": "我有个新路线",
+          "id": 20,
+          "guid": 116748156,
+          "type": "DeathKnight",
+          "server": "白银之手",
+          "region": "CN",
+          "icon": "DeathKnight-Unholy",
+          "specs": [
+            {
+              "spec": "Unholy",
+              "count": 1
+            }
+          ],
+          "minItemLevel": 336,
+          "maxItemLevel": 336,
+          "potionUse": 0,
+          "healthstoneUse": 0,
+          "combatantInfo": []
+        },
+        {
+          "name": "芝麻开瓜",
+          "id": 12,
+          "guid": 98486193,
+          "type": "Hunter",
+          "server": "死亡之翼",
+          "region": "CN",
+          "icon": "Hunter-BeastMastery",
+          "specs": [
+            {
+              "spec": "BeastMastery",
+              "count": 1
+            }
+          ],
+          "minItemLevel": 337,
+          "maxItemLevel": 337,
+          "potionUse": 0,
+          "healthstoneUse": 0,
+          "combatantInfo": []
+        },
+        {
+          "name": "飝飝丶",
+          "id": 2,
+          "guid": 90496455,
+          "type": "Warrior",
+          "server": "伊森利恩",
+          "region": "CN",
+          "icon": "Warrior-Arms",
+          "specs": [
+            {
+              "spec": "Arms",
+              "count": 1
+            }
+          ],
+          "minItemLevel": 336,
+          "maxItemLevel": 336,
+          "potionUse": 0,
+          "healthstoneUse": 0,
+          "combatantInfo": []
+        },
+        {
+          "name": "南瓜猎手丶丶",
+          "id": 17,
+          "guid": 99895989,
+          "type": "Hunter",
+          "server": "燃烧之刃",
+          "region": "CN",
+          "icon": "Hunter-BeastMastery",
+          "specs": [
+            {
+              "spec": "BeastMastery",
+              "count": 1
+            }
+          ],
+          "minItemLevel": 338,
+          "maxItemLevel": 338,
+          "potionUse": 0,
+          "healthstoneUse": 0,
+          "combatantInfo": []
+        },
+        {
+          "name": "日芽川宁宁",
+          "id": 6,
+          "guid": 102049371,
+          "type": "Mage",
+          "server": "血色十字军",
+          "region": "CN",
+          "icon": "Mage-Arcane",
+          "specs": [
+            {
+              "spec": "Arcane",
+              "count": 1
+            }
+          ],
+          "minItemLevel": 337,
+          "maxItemLevel": 337,
+          "potionUse": 0,
+          "healthstoneUse": 0,
+          "combatantInfo": []
+        },
+        {
+          "name": "洛琪浠丶",
+          "id": 9,
+          "guid": 73888515,
+          "type": "Druid",
+          "server": "迅捷微风",
+          "region": "CN",
+          "icon": "Druid-Balance",
+          "specs": [
+            {
+              "spec": "Balance",
+              "count": 1
+            }
+          ],
+          "minItemLevel": 338,
+          "maxItemLevel": 338,
+          "potionUse": 0,
+          "healthstoneUse": 0,
+          "combatantInfo": []
+        },
+        {
+          "name": "玩術士玩的",
+          "id": 1,
+          "guid": 118397635,
+          "type": "Warlock",
+          "server": "白银之手",
+          "region": "CN",
+          "icon": "Warlock-Demonology",
+          "specs": [
+            {
+              "spec": "Demonology",
+              "count": 1
+            }
+          ],
+          "minItemLevel": 337,
+          "maxItemLevel": 337,
+          "potionUse": 0,
+          "healthstoneUse": 0,
+          "combatantInfo": []
+        },
+        {
+          "name": "磁暴步兵",
+          "id": 8,
+          "guid": 91576033,
+          "type": "Shaman",
+          "server": "阿古斯",
+          "region": "CN",
+          "icon": "Shaman-Elemental",
+          "specs": [
+            {
+              "spec": "Elemental",
+              "count": 1
+            }
+          ],
+          "minItemLevel": 338,
+          "maxItemLevel": 338,
+          "potionUse": 0,
+          "healthstoneUse": 0,
+          "combatantInfo": []
+        },
+        {
+          "name": "教育网专区",
+          "id": 15,
+          "guid": 89213108,
+          "type": "Warrior",
+          "server": "德拉诺",
+          "region": "CN",
+          "icon": "Warrior-Arms",
+          "specs": [
+            {
+              "spec": "Arms",
+              "count": 1
+            }
+          ],
+          "minItemLevel": 337,
+          "maxItemLevel": 337,
+          "potionUse": 0,
+          "healthstoneUse": 0,
+          "combatantInfo": []
+        },
+        {
+          "name": "三千阳春",
+          "id": 10,
+          "guid": 78211854,
+          "type": "Monk",
+          "server": "燃烧平原",
+          "region": "CN",
+          "icon": "Monk-Windwalker",
+          "specs": [
+            {
+              "spec": "Windwalker",
+              "count": 1
+            }
+          ],
+          "minItemLevel": 337,
+          "maxItemLevel": 337,
+          "potionUse": 0,
+          "healthstoneUse": 0,
+          "combatantInfo": []
+        }
+      ]
+    }
+  }
+}

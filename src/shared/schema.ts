@@ -32,3 +32,22 @@ export type Zone = z.infer<typeof Zone>;
 export type Expansion = z.infer<typeof Expansion>;
 export type GameClass = z.infer<typeof GameClass>;
 export type ZonesResponse = z.infer<typeof ZonesResponse>;
+
+/** Ranking metrics usable with the composition filter (FightRankingMetricType values). */
+export const RankingMetric = z.enum(["speed", "execution"]);
+export type RankingMetric = z.infer<typeof RankingMetric>;
+
+/** One kill from a ranking, compacted. */
+export const RankingEntry = z.object({
+  rank: z.number().int(), // 1-based position in our (filtered) list
+  code: z.string(),
+  fightId: z.number().int(),
+  guild: z.string().nullable(),
+  server: z.string().nullable(),
+  region: z.string().nullable(),
+  startTime: z.number(), // kill start, epoch ms
+  duration: z.number(), // ms
+  deaths: z.number().nullable(),
+  healers: z.number().nullable(),
+});
+export type RankingEntry = z.infer<typeof RankingEntry>;

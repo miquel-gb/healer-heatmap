@@ -38,10 +38,10 @@ query FightMetricEnum {
 
 /** b) Top kills of a boss, filtered by composition. */
 export const RANKINGS_QUERY = /* GraphQL */ `
-query Rankings($enc: Int!, $diff: Int!, $metric: FightRankingMetricType!, $page: Int!, $filter: String) {
+query Rankings($enc: Int!, $diff: Int!, $metric: FightRankingMetricType!, $page: Int!, $filter: String, $region: String) {
   worldData { encounter(id: $enc) {
     name
-    fightRankings(difficulty: $diff, metric: $metric, page: $page, filter: $filter)
+    fightRankings(difficulty: $diff, metric: $metric, page: $page, filter: $filter, serverRegion: $region)
   } }
 }`;
 
@@ -114,4 +114,12 @@ query ZonesAndClasses {
   gameData {
     classes { id name slug specs { id name slug } }
   }
+}`;
+
+/** Only playerDetails of one fight (composition checks). */
+export const PLAYER_DETAILS_QUERY = /* GraphQL */ `
+query PlayerDetails($code: String!, $fid: Int!) {
+  reportData { report(code: $code) {
+    playerDetails(fightIDs: [$fid])
+  } }
 }`;
