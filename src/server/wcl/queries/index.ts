@@ -63,10 +63,10 @@ query Fight($code: String!, $fid: Int!) {
 
 /** d) Healer cooldown casts (filtered by ability.id). */
 export const CASTS_QUERY = /* GraphQL */ `
-query Casts($code: String!, $fid: Int!, $start: Float!, $end: Float!, $filter: String!) {
+query Casts($code: String!, $fid: Int!, $start: Float!, $end: Float!, $filter: String!, $limit: Int = 10000) {
   reportData { report(code: $code) {
     events(fightIDs: [$fid], dataType: Casts, startTime: $start, endTime: $end,
-           filterExpression: $filter, limit: 10000) {
+           filterExpression: $filter, limit: $limit) {
       data
       nextPageTimestamp
     }

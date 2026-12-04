@@ -82,9 +82,20 @@ export const KillDetail = z.object({
   region: z.string().nullable(),
   killDate: z.number(), // epoch ms of the pull
   durationMs: z.number(),
+  /** Pull time relative to the report start (ms): WCL event timestamps use this clock. */
+  fightStartMs: z.number(),
   phases: z.array(KillPhase), // sorted by startMs; [] if the boss has no phases
   healers: z.array(KillHealer), // sorted by signature order
   compSignature: z.string(), // e.g. "Druid-Restoration|Paladin-Holy|Priest-Discipline"
   fetchedAt: z.number(),
 });
 export type KillDetail = z.infer<typeof KillDetail>;
+
+/** A healer cooldown cast within a kill (milestone 4). */
+export const KillCast = z.object({
+  actorId: z.number().int(),
+  spellId: z.number().int(),
+  tMs: z.number(), // since the pull
+  targetId: z.number().int().nullable(), // null/-1 from WCL = no target
+});
+export type KillCast = z.infer<typeof KillCast>;

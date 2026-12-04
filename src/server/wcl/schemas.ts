@@ -156,3 +156,32 @@ export const WclFightReport = z.object({
   }),
 });
 export type WclFightReport = z.infer<typeof WclFightReport>;
+
+/**
+ * events(dataType: Casts) page, modelled from tests/fixtures/casts-*.json.
+ * `data` is untyped: only the fields we use are validated, other events pass through.
+ */
+export const WclCastEvent = z.object({
+  timestamp: z.number(), // report-relative ms
+  type: z.string(), // "cast" | "begincast" | ...
+  sourceID: z.number().int().nullish(),
+  targetID: z.number().int().nullish(),
+  abilityGameID: z.number().int().nullish(),
+  fight: z.number().int().nullish(),
+});
+export type WclCastEvent = z.infer<typeof WclCastEvent>;
+
+export const WclEventsPage = z.object({
+  reportData: z.object({
+    report: z
+      .object({
+        events: z
+          .object({
+            data: list(z.unknown()),
+            nextPageTimestamp: z.number().nullish(),
+          })
+          .nullish(),
+      })
+      .nullable(),
+  }),
+});

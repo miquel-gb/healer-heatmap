@@ -89,6 +89,7 @@ export function parseFight(
       region: ref.region ?? null,
       killDate,
       durationMs,
+      fightStartMs: fight.startTime,
       phases: relativePhases(fight.phaseTransitions, fight.startTime, durationMs),
       healers,
       compSignature: compSignature(healers),

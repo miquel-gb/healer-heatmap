@@ -3,7 +3,7 @@
  * "kill" level (kills + kill_healers).
  */
 import { sortHealers } from "../shared/composition";
-import type { KillDetail, KillHealer, KillPhase, PhaseInfo } from "../shared/schema";
+import type { KillCast, KillDetail, KillHealer, KillPhase, PhaseInfo } from "../shared/schema";
 
 export interface MetaRow<T> {
   value: T;
@@ -56,8 +56,10 @@ export async function putKillDetail(db: D1Database, k: KillDetail): Promise<void
     db
       .prepare(
         "INSERT INTO kills (report_code, fight_id, zone_id, encounter_id, difficulty, guild, region, " +
-          "kill_date, duration_ms, comp_signature, phases_json, status, fetched_at) " +
-          "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(report_code, fight_id) DO NOTHING",
+          "kill_date, duration_ms, comp_signature, phases_json, status, fetched_at, fight_start_ms) " +
+          "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(report_code, fight_id) DO UPDATE SET " +
+          // only rows stored before fight_start_ms existed get completed
+          "fight_start_ms = excluded.fight_start_ms WHERE kills.fight_start_ms IS NULL",
       )
       .bind(
         k.code,
@@ -73,6 +75,7 @@ export async function putKillDetail(db: D1Database, k: KillDetail): Promise<void
         JSON.stringify(k.phases.map((p) => ({ id: p.id, start_ms: p.startMs }))),
         KILL_STATUS_DETAILS,
         k.fetchedAt,
+        k.fightStartMs,
       ),
     db.prepare("DELETE FROM kill_healers WHERE report_code = ? AND fight_id = ?").bind(k.code, k.fightId),
     ...k.healers.map((h) =>
@@ -100,6 +103,7 @@ interface KillRow {
   comp_signature: string;
   phases_json: string;
   fetched_at: number;
+  fight_start_ms: number | null;
 }
 
 interface HealerRow {
@@ -131,7 +135,7 @@ export async function getKillDetails(
       db
         .prepare(
           "SELECT report_code, fight_id, zone_id, encounter_id, difficulty, guild, region, kill_date, " +
-            `duration_ms, comp_signature, phases_json, fetched_at FROM kills WHERE report_code IN (${marks})`,
+            `duration_ms, comp_signature, phases_json, fetched_at, fight_start_ms FROM kills WHERE report_code IN (${marks})`,
         )
         .bind(...chunk)
         .all<KillRow>(),
@@ -165,7 +169,8 @@ export async function getKillDetails(
   const out = new Map<string, KillDetail>();
   for (const r of kills) {
     const key = `${r.report_code}#${r.fight_id}`;
-    if (!wanted.has(key)) continue;
+    // Rows without fight_start_ms predate milestone 4: treat as missing so they are completed
+    if (!wanted.has(key) || r.fight_start_ms == null) continue;
     const phases = (JSON.parse(r.phases_json || "[]") as Array<{ id: number; start_ms: number }>).map(
       (p): KillPhase => ({ id: p.id, startMs: p.start_ms }),
     );
@@ -180,11 +185,96 @@ export async function getKillDetails(
       region: r.region,
       killDate: r.kill_date,
       durationMs: r.duration_ms,
+      fightStartMs: r.fight_start_ms,
       phases,
       healers: hs,
       compSignature: r.comp_signature,
       fetchedAt: r.fetched_at,
     });
+  }
+  return out;
+}
+
+/** Kill status once its healer casts are stored. */
+export const KILL_STATUS_CASTS = "casts_ok";
+
+/** Rows per multi-row INSERT into casts (6 params each, D1 limit 100). */
+const CASTS_PER_INSERT = 16;
+
+/**
+ * Replaces the stored casts of a kill and records the catalog version they
+ * were fetched with, atomically.
+ */
+export async function putKillCasts(
+  db: D1Database,
+  kill: { code: string; fightId: number },
+  casts: readonly KillCast[],
+  catalogVersion: string,
+): Promise<void> {
+  const stmts = [db.prepare("DELETE FROM casts WHERE report_code = ? AND fight_id = ?").bind(kill.code, kill.fightId)];
+  for (let i = 0; i < casts.length; i += CASTS_PER_INSERT) {
+    const chunk = casts.slice(i, i + CASTS_PER_INSERT);
+    stmts.push(
+      db
+        .prepare(
+          "INSERT INTO casts (report_code, fight_id, actor_id, spell_id, t_ms, target_id) VALUES " +
+            chunk.map(() => "(?, ?, ?, ?, ?, ?)").join(", "),
+        )
+        .bind(...chunk.flatMap((c) => [kill.code, kill.fightId, c.actorId, c.spellId, c.tMs, c.targetId])),
+    );
+  }
+  stmts.push(
+    db
+      .prepare(
+        "UPDATE kills SET casts_catalog = ?, " +
+          `status = CASE WHEN status = '${KILL_STATUS_DETAILS}' THEN '${KILL_STATUS_CASTS}' ELSE status END ` +
+          "WHERE report_code = ? AND fight_id = ?",
+      )
+      .bind(catalogVersion, kill.code, kill.fightId),
+  );
+  await db.batch(stmts);
+}
+
+/**
+ * Stored casts of the given kills, only for kills whose casts were fetched
+ * with `catalogVersion` (others are absent = must be fetched). Casts sorted by time.
+ */
+export async function getKillCasts(
+  db: D1Database,
+  refs: ReadonlyArray<{ code: string; fightId: number }>,
+  catalogVersion: string,
+): Promise<Map<string, KillCast[]>> {
+  const wanted = new Set(refs.map((r) => `${r.code}#${r.fightId}`));
+  const codes = [...new Set(refs.map((r) => r.code))];
+  const out = new Map<string, KillCast[]>();
+  for (let i = 0; i < codes.length; i += IN_CHUNK) {
+    const chunk = codes.slice(i, i + IN_CHUNK);
+    const marks = chunk.map(() => "?").join(", ");
+    const [kills, casts] = await Promise.all([
+      db
+        .prepare(`SELECT report_code, fight_id FROM kills WHERE casts_catalog = ? AND report_code IN (${marks})`)
+        .bind(catalogVersion, ...chunk)
+        .all<{ report_code: string; fight_id: number }>(),
+      db
+        .prepare(
+          "SELECT report_code, fight_id, actor_id, spell_id, t_ms, target_id FROM casts " +
+            `WHERE report_code IN (${marks}) ORDER BY t_ms`,
+        )
+        .bind(...chunk)
+        .all<{ report_code: string; fight_id: number; actor_id: number; spell_id: number; t_ms: number; target_id: number | null }>(),
+    ]);
+    for (const k of kills.results) {
+      const key = `${k.report_code}#${k.fight_id}`;
+      if (wanted.has(key)) out.set(key, []);
+    }
+    for (const c of casts.results) {
+      out.get(`${c.report_code}#${c.fight_id}`)?.push({
+        actorId: c.actor_id,
+        spellId: c.spell_id,
+        tMs: c.t_ms,
+        targetId: c.target_id,
+      });
+    }
   }
   return out;
 }

@@ -60,3 +60,14 @@ The filter does not restrict specs that are not listed, so an exact composition
   `healers` count on some logs (e.g. tests/fixtures/fight.json lists 2 healers).
 - A filter such as `6.1.1` does not exclude other healers: yH78wTQRhYxZzM3C#3 matches it with
   Holy Priest + Restoration Shaman as well, so exact compositions rely on the local signature check.
+
+## Cast events (2026-12-04, `pnpm tools casts`)
+
+- Event `timestamp`s are report-relative (same clock as `fight.startTime`): `t_ms = timestamp - fight.startTime`.
+  The kill row stores `fight_start_ms` for this.
+- Paging works as documented: with `limit: 2` the 4 catalog casts of yH78wTQRhYxZzM3C#3 came in
+  2 pages; page 1 had `nextPageTimestamp: 850555`, which is the timestamp of the first event of page 2;
+  the last page has `nextPageTimestamp: null`. Each page costs ~1 point.
+- `filterExpression: "ability.id IN (...) AND source.id IN (<healer actor ids>)"` returned **no events**
+  (same kill, 4 events without the `source.id` part). Healers are therefore filtered locally by `sourceID`.
+- Raid cooldowns come with `targetID: -1` (no target); stored as NULL.

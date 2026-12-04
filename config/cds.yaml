@@ -1,17 +1,19 @@
-# Healer cooldown catalog (SPEC.md §6).
+# Healer cooldown catalog (SPEC.md §6), keyed by "<class slug>-<spec slug>" as WCL reports them
+# (same labels as the composition signature, e.g. "Paladin-Holy").
 # DRAFT copied from the spec: IDs are NOT verified. To be reviewed in milestone 5 with `pnpm tools discover-cds`.
-RestoDruid:
+# Changing the spell list makes stored casts stale: they are re-fetched on the next load.
+Druid-Restoration:
   - {id: 740,    name: Tranquility,        cd: 180, kind: raid_cd}
-Mistweaver:
+Monk-Mistweaver:
   - {id: 115310, name: Revival,            cd: 180, kind: raid_cd}
-RestoShaman:
+Shaman-Restoration:
   - {id: 98008,  name: Spirit Link Totem,  cd: 180, kind: raid_cd}
   - {id: 108280, name: Healing Tide Totem, cd: 180, kind: raid_cd}
-HolyPaladin:
+Paladin-Holy:
   - {id: 31821,  name: Aura Mastery,       cd: 180, kind: raid_cd}
-HolyPriest:
+Priest-Holy:
   - {id: 64843,  name: Divine Hymn,        cd: 180, kind: raid_cd}
-DiscPriest:
+Priest-Discipline:
   - {id: 62618,  name: Power Word Barrier, cd: 180, kind: raid_cd}
-Preservation:
+Evoker-Preservation:
   - {id: 363534, name: Rewind,             cd: 240, kind: raid_cd}
