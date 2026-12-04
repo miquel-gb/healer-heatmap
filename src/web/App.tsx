@@ -10,7 +10,7 @@ import { BossView } from "./components/BossView";
 import { CompositionPicker, type CompCounts } from "./components/CompositionPicker";
 import { IconTrash } from "./components/icons";
 import { LayoutPanel } from "./components/LayoutPanel";
-import { DEFAULT_LAYOUT, normalizeLayout, type Layout } from "./layout";
+import { DEFAULT_LAYOUT, LAYOUT_PREF, normalizeLayout, type Layout } from "./layout";
 import { defaultRaid, listRaids } from "./raids";
 import { bossKey, clearBoss, getBoss, getPref, putBoss, setPref, type StoredBoss } from "./store";
 
@@ -39,7 +39,7 @@ export function App() {
   const [layout, setLayoutState] = useState<Layout>(DEFAULT_LAYOUT);
   const setLayout = useCallback((l: Layout) => {
     setLayoutState(l);
-    void setPref("layout", l);
+    void setPref(LAYOUT_PREF, l);
   }, []);
   const [preset, setPreset] = useState<{ counts: CompCounts; mode: "include" | "exact" } | undefined>();
 
@@ -60,7 +60,7 @@ export function App() {
         }
       })
       .catch((e: unknown) => setZonesError(e instanceof Error ? e.message : String(e)));
-    getPref<unknown>("layout").then((l) => l && setLayoutState(normalizeLayout(l)));
+    getPref<unknown>(LAYOUT_PREF).then((l) => l && setLayoutState(normalizeLayout(l)));
     getPref<{ counts: CompCounts; mode: "include" | "exact" }>("preset").then((p) => {
       setPreset(p);
       if (p) {

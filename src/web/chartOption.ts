@@ -4,7 +4,7 @@
  * with a p25–p75 bar) and the CD heatmap (one row per CD, grouped by spec).
  */
 import type { BossResponse } from "../shared/schema";
-import { abilityIconUrl } from "./iconUrls";
+import { abilityIconUrl, classIconUrl } from "./iconUrls";
 import {
   fmtTime,
   killUrl,
@@ -17,7 +17,10 @@ import {
 
 export const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
-export const LABEL_WIDTH = 200;
+export const LABEL_WIDTH = 230;
+/** Left strip of the heatmap labels used by the class indicator. */
+const CLASS_W = 30;
+const CLASS_ICON = 16;
 /** Spell icon size in the heatmap labels. */
 const ICON = 18;
 const PHASE_H = 26;
@@ -43,6 +46,7 @@ export const C = {
   phaseB: "#25472f",
   intermission: "#4a3519",
   phaseText: "#e3e6ea",
+  classBar: "rgba(116,192,252,0.55)",
   bg: "#1a1b1e",
 };
 
@@ -142,6 +146,7 @@ export function buildChartOption(x: ChartInput): Record<string, unknown> {
   const axis = heatmap.axis;
   const layout = chartLayout(x);
   const rowLabels = heatmap.rows.map(rowLabel);
+  const groups = classGroups(heatmap);
   // Heatmap rows show the spell icon (name on hover); boss tracks an icon + the name
   const spellRich: Record<string, object> = { n: { color: C.text, padding: [0, 6, 0, 0] } };
   heatmap.rows.forEach((row, i) => {
@@ -310,22 +315,74 @@ export function buildChartOption(x: ChartInput): Record<string, unknown> {
         },
       },
       {
-        // Faint band behind every other spec group (the labels are icons only)
+        // Class indicator at the far left (bar + class icon) and a faint band behind every other class
         type: "custom",
-        name: "specs",
+        name: "classes",
         silent: true,
         z: 0,
         xAxisIndex: 2,
         yAxisIndex: 2,
-        data: specGroups(heatmap).map((g, i) => [0, g.from, g.to, i]),
+        data: classGroups(heatmap).map((g, i) => [0, g.from, g.to, i]),
         encode: { y: [1, 2] },
         renderItem: (params: RenderParams, api: RenderApi) => {
-          if (api.value(3) % 2) return null;
+          const g = groups[api.value(3)]!;
           const cs = params.coordSys;
           const h = api.size([0, 1])[1];
           const y0 = api.coord([0, api.value(1)])[1] - h / 2;
           const y1 = api.coord([0, api.value(2)])[1] + h / 2;
-          return { type: "rect", shape: { x: cs.x - ICON - 14, y: y0, width: cs.width + ICON + 14, height: y1 - y0 }, style: { fill: "rgba(255,255,255,0.035)" } };
+          const left = cs.x - LABEL_WIDTH + 2;
+          return {
+            type: "group",
+            children: [
+              ...(api.value(3) % 2
+                ? []
+                : [{ type: "rect", shape: { x: left, y: y0, width: cs.x + cs.width - left, height: y1 - y0 }, style: { fill: "rgba(255,255,255,0.035)" } }]),
+              { type: "rect", shape: { x: left + 2, y: y0 + 2, width: 3, height: y1 - y0 - 4, r: 1.5 }, style: { fill: C.classBar } },
+              {
+                type: "image",
+                style: { image: classIconUrl(g.cls), x: left + 9, y: (y0 + y1) / 2 - CLASS_ICON / 2, width: CLASS_ICON, height: CLASS_ICON },
+              },
+            ],
+          };
+        },
+      },
+      {
+        // Hovered heatmap row (patched in with rowHighlightPatch)
+        id: "rowHighlight",
+        type: "custom",
+        silent: true,
+        z: 1,
+        xAxisIndex: 2,
+        yAxisIndex: 2,
+        data: [],
+        encode: { y: 1 },
+        renderItem: (params: RenderParams, api: RenderApi) => {
+          const cs = params.coordSys;
+          const h = api.size([0, 1])[1];
+          const yc = api.coord([0, api.value(1)])[1];
+          const left = cs.x - LABEL_WIDTH + CLASS_W;
+          return {
+            type: "rect",
+            shape: { x: left, y: yc - h / 2, width: cs.x + cs.width - left, height: h, r: 3 },
+            style: { fill: "rgba(116,192,252,0.13)", stroke: "rgba(116,192,252,0.55)", lineWidth: 1 },
+          };
+        },
+      },
+      {
+        // Casts of the kill hovered in the kills table (patched in with killMarksPatch)
+        id: "killMarks",
+        type: "custom",
+        silent: true,
+        z: 10,
+        xAxisIndex: 2,
+        yAxisIndex: 2,
+        data: [],
+        encode: { x: 0, y: 1 },
+        renderItem: (params: RenderParams, api: RenderApi) => {
+          const [xm, yc] = api.coord([api.value(0), api.value(1)]);
+          const cs = params.coordSys;
+          if (xm < cs.x || xm > cs.x + cs.width) return null;
+          return { type: "circle", shape: { cx: xm, cy: yc, r: 5 }, style: { fill: "#ffd43b", stroke: "#1a1b1e", lineWidth: 1.5 } };
         },
       },
     ],
@@ -345,15 +402,42 @@ export function rowLabel(row: Heatmap["rows"][number]): string {
   return `${row.spec.replace("-", " ")} · ${row.name}`;
 }
 
-/** Consecutive heatmap rows of the same spec: [from, to] row indices. */
-export function specGroups(h: Heatmap): Array<{ spec: string; from: number; to: number }> {
-  const out: Array<{ spec: string; from: number; to: number }> = [];
+/** "Druid-Restoration" → "Druid" */
+export const classOf = (spec: string): string => spec.split("-")[0] ?? spec;
+
+/** Consecutive heatmap rows of the same class: [from, to] row indices. */
+export function classGroups(h: Heatmap): Array<{ cls: string; from: number; to: number }> {
+  const out: Array<{ cls: string; from: number; to: number }> = [];
   h.rows.forEach((row, i) => {
+    const cls = classOf(row.spec);
     const last = out.at(-1);
-    if (last && last.spec === row.spec) last.to = i;
-    else out.push({ spec: row.spec, from: i, to: i });
+    if (last && last.cls === cls) last.to = i;
+    else out.push({ cls, from: i, to: i });
   });
   return out;
+}
+
+/** Heatmap row under a vertical pixel position (rows are ROW_H tall from the top of the heatmap grid), or null. */
+export function heatmapRowAt(layout: ChartLayout, rows: number, y: number): number | null {
+  const g = layout.grids[2];
+  if (!g || y < g.top || y >= g.top + g.height) return null;
+  const row = Math.floor((y - g.top) / ROW_H);
+  return row < rows ? row : null;
+}
+
+/** Option patch (merge mode) that highlights one heatmap row, or none. */
+export function rowHighlightPatch(row: number | null) {
+  return { series: [{ id: "rowHighlight", data: row == null ? [] : [[0, row]] }] };
+}
+
+/** Option patch (merge mode) marking where one kill cast each CD of the heatmap, or nothing. */
+export function killMarksPatch(x: ChartInput, kill: number | null) {
+  const rowOf = new Map(x.heatmap.rows.map((row, i) => [row.spellIdx, i]));
+  const data =
+    kill == null
+      ? []
+      : x.r.casts.filter(([k, , s]) => k === kill && rowOf.has(s)).map(([k, , s, t]) => [x.heatmap.axis.toX(k, t), rowOf.get(s)!]);
+  return { series: [{ id: "killMarks", data }] };
 }
 
 /** Hover text for the y-axis labels (heatmap icons and boss abilities), keyed by category value. */

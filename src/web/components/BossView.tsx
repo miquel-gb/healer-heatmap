@@ -29,6 +29,7 @@ interface Props {
 
 export function BossView({ r, savedAt, binS, order, timeMode, layout, onIncludeMode }: Props) {
   const [showHidden, setShowHidden] = useState(false);
+  const [hoverKill, setHoverKill] = useState<number | null>(null);
   const [stripSpell, setStripSpell] = useState<number | null>(null);
   const [stripAbility, setStripAbility] = useState<number | null | undefined>(undefined);
   const axis = useMemo(() => buildTimeAxis(r, timeMode, binS), [r, timeMode, binS]);
@@ -65,7 +66,7 @@ export function BossView({ r, savedAt, binS, order, timeMode, layout, onIncludeM
         <Text size="xs" c="dimmed" mb={4}>
           {MODE_HINT[timeMode]} · colour = % of kills that used the CD in that window · numbers on red dots = 1st, 2nd… use · scroll to zoom
         </Text>
-        <TimelineChart {...chartInput} />
+        <TimelineChart input={chartInput} hoverKill={hoverKill} />
       </Paper>
     ),
     assoc: n > 0 && (
@@ -104,9 +105,14 @@ export function BossView({ r, savedAt, binS, order, timeMode, layout, onIncludeM
     ),
     kills: (
       <Paper p="md" withBorder>
-        <Title order={3} size="h5" mb={4}>
-          Kills {order === "date" ? "(by date, oldest first)" : "(by ranking)"}
-        </Title>
+        <Group justify="space-between" align="baseline" mb={4}>
+          <Title order={3} size="h5">
+            Kills {order === "date" ? "(by date, oldest first)" : "(by ranking)"}
+          </Title>
+          <Text size="xs" c="dimmed">
+            Hover a kill to mark its casts on the heatmap (yellow dots)
+          </Text>
+        </Group>
         {order === "date" && (
           <Text size="xs" c="dimmed" mb={4}>
             Best kill of each guild, ordered by date — not the first kills in the world.
@@ -127,7 +133,12 @@ export function BossView({ r, savedAt, binS, order, timeMode, layout, onIncludeM
             {kills.map((i) => {
               const k = r.kills[i]!;
               return (
-                <Table.Tr key={`${k.code}-${k.fid}`}>
+                <Table.Tr
+                  key={`${k.code}-${k.fid}`}
+                  className={hoverKill === i ? "kill-hover" : undefined}
+                  onMouseEnter={() => setHoverKill(i)}
+                  onMouseLeave={() => setHoverKill((h) => (h === i ? null : h))}
+                >
                   <Table.Td>{k.rank}</Table.Td>
                   <Table.Td>
                     {k.guild ?? "?"}{" "}

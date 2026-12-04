@@ -3,7 +3,7 @@ import { DEFAULT_LAYOUT, moveBlock, normalizeLayout, toggleBlock } from "../../s
 
 describe("boss view layout", () => {
   it("default: every block, visible, in the original order", () => {
-    expect(DEFAULT_LAYOUT.map((b) => b.id)).toEqual(["timeline", "assoc", "strip", "kills"]);
+    expect(DEFAULT_LAYOUT.map((b) => b.id)).toEqual(["timeline", "kills", "assoc", "strip"]);
     expect(DEFAULT_LAYOUT.every((b) => b.visible)).toBe(true);
   });
   it("normalizes saved layouts", () => {
@@ -23,8 +23,8 @@ describe("boss view layout", () => {
     ]);
   });
   it("moves and toggles blocks", () => {
-    expect(moveBlock(DEFAULT_LAYOUT, 3, 0).map((b) => b.id)).toEqual(["kills", "timeline", "assoc", "strip"]);
-    expect(moveBlock(DEFAULT_LAYOUT, 0, 2).map((b) => b.id)).toEqual(["assoc", "strip", "timeline", "kills"]);
+    expect(moveBlock(DEFAULT_LAYOUT, 3, 0).map((b) => b.id)).toEqual(["strip", "timeline", "kills", "assoc"]);
+    expect(moveBlock(DEFAULT_LAYOUT, 0, 2).map((b) => b.id)).toEqual(["kills", "assoc", "timeline", "strip"]);
     expect(moveBlock(DEFAULT_LAYOUT, 1, 1)).toBe(DEFAULT_LAYOUT);
     expect(toggleBlock(DEFAULT_LAYOUT, "strip").find((b) => b.id === "strip")!.visible).toBe(false);
   });

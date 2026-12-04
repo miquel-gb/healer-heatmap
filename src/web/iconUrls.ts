@@ -7,3 +7,6 @@ const ASSETS = "https://assets.rpglogs.com/img/warcraft";
 export const abilityIconUrl = (icon: string | undefined | null): string | null => (icon ? `${ASSETS}/abilities/${icon}` : null);
 
 export const bossIconUrl = (encounterId: number): string => `${ASSETS}/bosses/${encounterId}-icon.jpg`;
+
+/** Class or spec icon from a label: "Paladin" or "Paladin-Holy" (slugs from the API). */
+export const classIconUrl = (label: string): string => `${ASSETS}/icons/${label}.jpg`;

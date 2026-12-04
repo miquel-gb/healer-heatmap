@@ -3,7 +3,7 @@ import { AxisPointerComponent, DataZoomComponent, GridComponent, TooltipComponen
 import * as echarts from "echarts/core";
 import { CanvasRenderer } from "echarts/renderers";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { buildChartOption, chartLayout, labelTips, type ChartInput } from "../chartOption";
+import { buildChartOption, chartLayout, heatmapRowAt, killMarksPatch, labelTips, rowHighlightPatch, type ChartInput } from "../chartOption";
 
 echarts.use([CustomChart, GridComponent, TooltipComponent, DataZoomComponent, VisualMapComponent, AxisPointerComponent, CanvasRenderer]);
 
@@ -17,18 +17,24 @@ interface EChartProps {
   onClick?: (p: { componentType: string; value?: unknown }) => void;
   /** Hover text (HTML) for a y-axis label, by its category value. */
   labelTip?: (value: string) => string | undefined;
+  /** Partial options merged on top of `option` (highlights), re-applied after every full update. */
+  patches?: ReadonlyArray<Record<string, unknown>>;
+  /** Pointer position over the chart (px), or null when it leaves. */
+  onPointer?: (p: { x: number; y: number } | null) => void;
 }
 
 type AxisEvent = { componentType: string; value?: unknown; event?: { offsetX: number; offsetY: number } };
 
 /** ECharts instance bound to a div; joins the shared zoom group. */
-export function EChart({ option, height, onClick, labelTip }: EChartProps) {
+export function EChart({ option, height, onClick, labelTip, patches, onPointer }: EChartProps) {
   const el = useRef<HTMLDivElement>(null);
   const chart = useRef<echarts.ECharts | null>(null);
   const click = useRef(onClick);
   click.current = onClick;
   const tipFor = useRef(labelTip);
   tipFor.current = labelTip;
+  const pointer = useRef(onPointer);
+  pointer.current = onPointer;
   const [tip, setTip] = useState<{ html: string; x: number; y: number } | null>(null);
 
   useEffect(() => {
@@ -45,6 +51,8 @@ export function EChart({ option, height, onClick, labelTip }: EChartProps) {
     c.on("mouseout", (raw) => {
       if ((raw as unknown as AxisEvent).componentType === "yAxis") setTip(null);
     });
+    c.getZr().on("mousemove", (e: { offsetX: number; offsetY: number }) => pointer.current?.({ x: e.offsetX, y: e.offsetY }));
+    c.getZr().on("globalout", () => pointer.current?.(null));
     chart.current = c;
     const ro = new ResizeObserver(() => c.resize());
     ro.observe(el.current);
@@ -60,6 +68,11 @@ export function EChart({ option, height, onClick, labelTip }: EChartProps) {
     chart.current?.setOption(option, { notMerge: true });
   }, [option, height]);
 
+  // Declared after the full update so a new option gets the current highlights again
+  useEffect(() => {
+    for (const p of patches ?? []) chart.current?.setOption(p);
+  }, [patches, option]);
+
   return (
     <div className="chart-wrap">
       <div ref={el} className="chart" style={{ height }} />
@@ -71,10 +84,25 @@ export function EChart({ option, height, onClick, labelTip }: EChartProps) {
   );
 }
 
+interface TimelineProps {
+  input: ChartInput;
+  /** Kill (index) hovered in the kills table: its casts are marked on the heatmap. */
+  hoverKill: number | null;
+}
+
 /** Phase bands + boss abilities + CD heatmap, sharing the time axis and the zoom. */
-export function TimelineChart(props: ChartInput) {
-  const height = chartLayout(props).height;
-  const option = useMemo(() => buildChartOption(props), [props]);
-  const tips = useMemo(() => labelTips(props), [props]);
-  return <EChart option={option} height={height} labelTip={(v) => tips.get(v)} />;
+export function TimelineChart({ input, hoverKill }: TimelineProps) {
+  const height = chartLayout(input).height;
+  const option = useMemo(() => buildChartOption(input), [input]);
+  const tips = useMemo(() => labelTips(input), [input]);
+  const [row, setRow] = useState<number | null>(null);
+  const patches = useMemo(() => [rowHighlightPatch(row), killMarksPatch(input, hoverKill)], [row, input, hoverKill]);
+
+  // Any point of a heatmap row (label, cells or gaps) highlights the whole row
+  const onPointer = (p: { x: number; y: number } | null) => {
+    const next = p ? heatmapRowAt(chartLayout(input), input.heatmap.rows.length, p.y) : null;
+    setRow((r) => (r === next ? r : next));
+  };
+
+  return <EChart option={option} height={height} labelTip={(v) => tips.get(v)} patches={patches} onPointer={onPointer} />;
 }

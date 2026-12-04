@@ -1,5 +1,6 @@
 import { ActionIcon, Button, Group, SegmentedControl, Stack, Text, UnstyledButton } from "@mantine/core";
 import type { HealerSpec } from "../../shared/schema";
+import { classIconUrl } from "../iconUrls";
 import { IconMinus, IconPlus } from "./icons";
 
 export type CompCounts = Record<string, number>; // spec label → count (0 = not required)
@@ -40,9 +41,12 @@ export function CompositionPicker({ specs, counts, mode, onChange, onMode, onSav
             <Group key={s.label} gap={6} wrap="nowrap" className={`comp-spec${n ? " on" : ""}`}>
               {/* Clicking the name toggles the spec on/off */}
               <UnstyledButton className="comp-name" onClick={() => set(s.label, n ? 0 : 1)}>
-                <Text size="sm" fw={n ? 600 : 400} c={n ? undefined : "dimmed"} truncate>
-                  {name}
-                </Text>
+                <Group gap={8} wrap="nowrap">
+                  <img src={classIconUrl(s.label)} alt="" width={20} height={20} className={`spec-icon${n ? "" : " off"}`} />
+                  <Text size="sm" fw={n ? 600 : 400} c={n ? undefined : "dimmed"} truncate>
+                    {name}
+                  </Text>
+                </Group>
               </UnstyledButton>
               <ActionIcon variant="subtle" color="gray" size="sm" aria-label={`fewer ${name}`} disabled={!n} onClick={() => set(s.label, n - 1)}>
                 <IconMinus />

@@ -1,10 +1,13 @@
 /** Blocks of the boss view that the sidebar can hide and reorder (saved in IndexedDB prefs). */
 export const BLOCKS = {
   timeline: "Timeline & heatmap",
+  kills: "Kills table",
   assoc: "CD ↔ boss mechanic",
   strip: "Per kill",
-  kills: "Kills table",
 } as const;
+
+/** Prefs key; bump it when the default order changes so saved layouts start from the new default. */
+export const LAYOUT_PREF = "layout.v2";
 
 export type BlockId = keyof typeof BLOCKS;
 export type Layout = Array<{ id: BlockId; visible: boolean }>;

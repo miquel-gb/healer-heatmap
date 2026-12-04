@@ -97,3 +97,7 @@ body { margin: 0; }
 .layout-row.dragging { opacity: 0.4; }
 .layout-row.over { border-color: var(--mantine-color-blue-5); }
 .layout-row .grip { color: var(--mantine-color-dark-2); display: flex; }
+
+.spec-icon { border-radius: 4px; flex: none; display: block; }
+.spec-icon.off { filter: grayscale(0.6) brightness(0.75); }
+table tr.kill-hover td { background: rgba(255, 212, 59, 0.1); }
