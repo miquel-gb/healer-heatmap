@@ -3,6 +3,7 @@ export const BLOCKS = {
   timeline: "Timeline & heatmap",
   kills: "Kills table",
   assoc: "CD ↔ boss mechanic",
+  plan: "CD plan (MRT note)",
   strip: "Per kill",
 } as const;
 
@@ -14,7 +15,10 @@ export type Layout = Array<{ id: BlockId; visible: boolean }>;
 
 export const DEFAULT_LAYOUT: Layout = (Object.keys(BLOCKS) as BlockId[]).map((id) => ({ id, visible: true }));
 
-/** A saved layout, cleaned: unknown or repeated blocks dropped, new blocks appended (visible). */
+/**
+ * A saved layout, cleaned: unknown or repeated blocks dropped; blocks added
+ * since it was saved go in visible, right after the block they follow by default.
+ */
 export function normalizeLayout(saved: unknown): Layout {
   const out: Layout = [];
   if (Array.isArray(saved)) {
@@ -23,7 +27,11 @@ export function normalizeLayout(saved: unknown): Layout {
       if (typeof id === "string" && id in BLOCKS && !out.some((x) => x.id === id)) out.push({ id: id as BlockId, visible: b.visible !== false });
     }
   }
-  for (const d of DEFAULT_LAYOUT) if (!out.some((x) => x.id === d.id)) out.push({ ...d });
+  DEFAULT_LAYOUT.forEach((d, i) => {
+    if (out.some((x) => x.id === d.id)) return;
+    const prev = i > 0 ? out.findIndex((x) => x.id === DEFAULT_LAYOUT[i - 1]!.id) : -1;
+    out.splice(prev + 1, 0, { ...d });
+  });
   return out;
 }
 

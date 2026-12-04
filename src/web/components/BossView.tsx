@@ -8,6 +8,7 @@ import { abilityIconUrl } from "../iconUrls";
 import type { BlockId, Layout } from "../layout";
 import { ago } from "../store";
 import { AssociationTable } from "./AssociationTable";
+import { PlanPanel } from "./PlanPanel";
 import { StripPlot } from "./StripPlot";
 import { TimelineChart } from "./TimelineChart";
 
@@ -82,6 +83,11 @@ export function BossView({ r, savedAt, binS, order, timeMode, layout, onIncludeM
             setStripAbility(row.top[0]?.abilityIdx ?? null);
           }}
         />
+      </Paper>
+    ),
+    plan: n > 0 && (
+      <Paper p="md" withBorder>
+        <PlanPanel r={r} timeMode={timeMode} binS={binS} showHidden={showHidden} />
       </Paper>
     ),
     strip: n > 0 && spell != null && (
