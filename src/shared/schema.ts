@@ -16,10 +16,22 @@ export const Expansion = z.object({ id: z.number().int(), name: z.string(), zone
 export const Spec = z.object({ id: z.number().int(), name: z.string(), slug: z.string() });
 export const GameClass = z.object({ id: z.number().int(), name: z.string(), slug: z.string(), specs: z.array(Spec) });
 
+/** A healer spec of the CD catalog, with its WCL IDs (composition picker). */
+export const HealerSpec = z.object({
+  label: z.string(), // "Paladin-Holy"
+  classId: z.number().int(),
+  specId: z.number().int(),
+  className: z.string(),
+  specName: z.string(),
+});
+export type HealerSpec = z.infer<typeof HealerSpec>;
+
 /** GET /api/zones response */
 export const ZonesResponse = z.object({
   expansions: z.array(Expansion), // newest first
   classes: z.array(GameClass),
+  /** Specs with cooldowns in config/cds.yaml (added by the function, not cached). */
+  healerSpecs: z.array(HealerSpec).optional(),
   meta: z.object({
     fetchedAt: z.string(), // ISO: when it was fetched from WCL
     source: z.enum(["cache", "wcl", "stale-cache"]),

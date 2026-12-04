@@ -18,7 +18,10 @@ La especificación completa está en SPEC.md: léela antes de cada hito.
 - Trabaja hito a hito (SPEC.md §10): propone plan, implementa, ejecuta tests, resume y para.
 
 ## Comandos
-- pnpm dev            # wrangler pages dev + Vite, D1 local
+- pnpm dev            # gen-catalogs + vite build + wrangler pages dev (D1 local)
+- pnpm dev:web        # Vite dev server only (proxies /api to :8788)
+- pnpm build          # gen-catalogs + vite build into dist/
+- pnpm typecheck      # Workers + web tsconfigs
 - pnpm test
 - pnpm tools ping | measure-cost | rankings | kill | casts | boss-events | discover-cds | discover-boss-abilities
 - pnpm db:migrate     # aplica migrations/ a D1 local o remoto

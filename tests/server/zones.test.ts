@@ -93,3 +93,15 @@ describe("getZones (D1 cache)", () => {
     await expect(getZones(fakeD1(), () => failing, { ttlHours: 24 })).rejects.toThrow("down");
   });
 });
+
+describe("healerSpecsFrom", () => {
+  it("resolves catalog labels to WCL IDs and names", async () => {
+    const { healerSpecsFrom } = await import("../../src/server/zones");
+    const cls = normalizeClasses(classesFixture);
+    const hs = healerSpecsFrom(cls, ["Paladin-Holy", "Evoker-Preservation", "Paladin-Holy", "Nope-X"]);
+    expect(hs).toEqual([
+      { label: "Evoker-Preservation", classId: 13, specId: 2, className: "Evoker", specName: "Preservation" },
+      { label: "Paladin-Holy", classId: 6, specId: 1, className: "Paladin", specName: "Holy" },
+    ]);
+  });
+});

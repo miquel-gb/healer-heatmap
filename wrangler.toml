@@ -2,8 +2,8 @@
 name = "wcl-cd-heatmap"
 compatibility_date = "2026-11-01"
 compatibility_flags = ["nodejs_compat"]
-# Milestone 8: will become the Vite output (dist)
-pages_build_output_dir = "public"
+# Vite output (src/web → dist), built by `pnpm build`
+pages_build_output_dir = "dist"
 
 [vars]
 # Game metadata TTL (zones, classes/specs), in hours

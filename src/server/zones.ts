@@ -1,7 +1,7 @@
 /**
  * Zones (raids/bosses/difficulties) and classes/specs, cached in D1.
  */
-import type { Expansion, GameClass, ZonesResponse } from "../shared/schema";
+import type { Expansion, GameClass, HealerSpec, ZonesResponse } from "../shared/schema";
 import { getGameMeta, isFresh, putGameMeta } from "./cache";
 import type { WclClient } from "./wcl/client";
 import { ZONES_AND_CLASSES_QUERY } from "./wcl/queries";
@@ -40,6 +40,18 @@ export function normalizeClasses(raw: unknown): GameClass[] {
       specs: c.specs.map((s) => ({ id: s.id, name: s.name, slug: s.slug })),
     }))
     .sort((a, b) => a.id - b.id);
+}
+
+/** Pure: catalog spec labels ("Paladin-Holy") → healer specs with WCL IDs; unknown labels are skipped. */
+export function healerSpecsFrom(classes: readonly GameClass[], labels: readonly string[]): HealerSpec[] {
+  const out: HealerSpec[] = [];
+  for (const label of new Set(labels)) {
+    const [c, s] = label.split("-");
+    const cls = classes.find((x) => x.slug === c);
+    const spec = cls?.specs.find((x) => x.slug === s);
+    if (cls && spec) out.push({ label, classId: cls.id, specId: spec.id, className: cls.name, specName: spec.name });
+  }
+  return out.sort((a, b) => a.className.localeCompare(b.className) || a.specName.localeCompare(b.specName));
 }
 
 export interface GetZonesOptions {
