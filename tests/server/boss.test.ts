@@ -301,3 +301,20 @@ describe("loadBoss", () => {
     expect(r.meta.warnings.join(" ")).toMatch(/No boss ability catalog/);
   });
 });
+
+describe("estimateBoss", () => {
+  it("full cost before the first load, 0 after it, the ranking again once it expires", async () => {
+    const { estimateBoss, rankingPagesGuess } = await import("../../src/server/estimate");
+    const db = sqliteD1();
+    const w = fakeWcl();
+    const d = deps(db, w.client);
+    const before = await estimateBoss(d, q());
+    // per kill: fight 3 + casts 1 + 2 boss sources + damage 3 = 9
+    expect(before).toEqual({ encounter: 3470, ranking: "missing", stored: 0, points: rankingPagesGuess(10, false) + 5 * 9 });
+    await loadBoss(d, q());
+    const calls = w.query.mock.calls.length;
+    expect(await estimateBoss(d, q())).toEqual({ encounter: 3470, ranking: "fresh", stored: 5, points: 0 });
+    expect(await estimateBoss({ ...d, now: () => Date.parse("2026-12-05T12:00:00Z") }, q())).toMatchObject({ ranking: "stale", stored: 5, points: 1 });
+    expect(w.query.mock.calls.length).toBe(calls); // never asks WCL
+  });
+});

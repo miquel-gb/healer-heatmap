@@ -1,15 +1,18 @@
 import { Alert, Button, Code, Group, Loader, Paper, SegmentedControl, Select, Stack, Text, Title } from "@mantine/core";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { buildCompFilter } from "../shared/compFilter";
-import type { HealerSpec, RankingMetric, ZonesResponse } from "../shared/schema";
+import type { BossEstimate, BudgetResponse, HealerSpec, RankingMetric, ZonesResponse } from "../shared/schema";
 import type { TimeMode } from "../shared/timeAxis";
 import type { KillOrder } from "../shared/timeline";
-import { fetchBoss, fetchZones, type BossParams } from "./api";
+import { fetchBoss, fetchBudget, fetchEstimates, fetchZones, type BossParams } from "./api";
 import { BossBar } from "./components/BossBar";
 import { BossView } from "./components/BossView";
 import { CompositionPicker, type CompCounts } from "./components/CompositionPicker";
 import { IconTrash } from "./components/icons";
 import { LayoutPanel } from "./components/LayoutPanel";
+import { LoadingPanel } from "./components/LoadingPanel";
+import { PointsMeter } from "./components/PointsMeter";
+import { Welcome } from "./components/Welcome";
 import { DEFAULT_LAYOUT, LAYOUT_PREF, normalizeLayout, type Layout } from "./layout";
 import { defaultRaid, listRaids } from "./raids";
 import { bossKey, clearBoss, getBoss, getPref, putBoss, setPref, type StoredBoss } from "./store";
@@ -47,6 +50,17 @@ export function App() {
   const [loading, setLoading] = useState<Set<number>>(new Set());
   const [errors, setErrors] = useState<Map<number, string>>(new Map());
   const [selected, setSelected] = useState<number | null>(null);
+  const [started, setStarted] = useState<Map<number, number>>(new Map());
+  const [estimates, setEstimates] = useState<Map<number, BossEstimate>>(new Map());
+  const [budget, setBudget] = useState<BudgetResponse | null>(null);
+  const [checking, setChecking] = useState(false);
+  const refreshBudget = useCallback((check = false) => {
+    if (check) setChecking(true);
+    return fetchBudget(check)
+      .then(setBudget)
+      .catch(() => undefined)
+      .finally(() => setChecking(false));
+  }, []);
 
   // Only /api/zones is requested at start-up; bosses load on demand
   useEffect(() => {
@@ -60,6 +74,8 @@ export function App() {
         }
       })
       .catch((e: unknown) => setZonesError(e instanceof Error ? e.message : String(e)));
+    // The server's last known points (free: it never asks WCL here)
+    void refreshBudget();
     getPref<unknown>(LAYOUT_PREF).then((l) => l && setLayoutState(normalizeLayout(l)));
     getPref<{ counts: CompCounts; mode: "include" | "exact" }>("preset").then((p) => {
       setPreset(p);
@@ -74,6 +90,14 @@ export function App() {
   const zone = raids.find((z) => z.id === zoneId) ?? null;
   const healerSpecs = zones?.healerSpecs ?? [];
   const comp = useMemo(() => compToFilter(healerSpecs, counts, mode), [healerSpecs, counts, mode]);
+  const compWords = useMemo(() => {
+    const chosen = healerSpecs.filter((s) => (counts[s.label] ?? 0) > 0);
+    if (!chosen.length) return "Any composition";
+    const names = chosen.map(
+      (s) => `${mode === "exact" && counts[s.label]! > 1 ? `${counts[s.label]}× ` : ""}${s.specName} ${s.className}`,
+    );
+    return `${mode === "exact" ? "Exactly" : "At least"}: ${names.join(", ")}`;
+  }, [healerSpecs, counts, mode]);
   const params = useCallback(
     (encounter: number): BossParams => ({ encounter, difficulty: difficulty ?? 0, metric, comp, mode, top }),
     [difficulty, metric, comp, mode, top],
@@ -92,10 +116,31 @@ export function App() {
     };
   }, [zone, difficulty, params]);
 
+  // What loading each boss would cost with these controls (server D1 only, no WCL); refreshed after loads
+  useEffect(() => {
+    if (!zone || difficulty == null) return;
+    let cancelled = false;
+    const t = setTimeout(() => {
+      const { encounter: _, ...rest } = params(0);
+      fetchEstimates(
+        zone.encounters.map((e) => e.id),
+        rest,
+      )
+        .then((list) => !cancelled && setEstimates(new Map(list.map((e) => [e.encounter, e]))))
+        .catch(() => !cancelled && setEstimates(new Map()));
+    }, 250);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
+  }, [zone, difficulty, params, stored]);
+
   const load = useCallback(
     async (encounter: number, refresh: boolean) => {
       const p = params(encounter);
       setLoading((s) => new Set(s).add(encounter));
+      setStarted((m) => new Map(m).set(encounter, Date.now()));
+      setSelected(encounter);
       setErrors((m) => {
         const n = new Map(m);
         n.delete(encounter);
@@ -110,6 +155,7 @@ export function App() {
       } catch (e) {
         setErrors((m) => new Map(m).set(encounter, e instanceof Error ? e.message : String(e)));
       } finally {
+        void refreshBudget();
         setLoading((s) => {
           const n = new Set(s);
           n.delete(encounter);
@@ -117,7 +163,7 @@ export function App() {
         });
       }
     },
-    [params],
+    [params, refreshBudget],
   );
 
   const current = selected != null ? stored.get(selected) : undefined;
@@ -144,12 +190,15 @@ export function App() {
     <div className="app">
       <header className="topbar" ref={topbar}>
         <div className="brand">
-          <Title order={1} size="h3">
-            Healer CD heatmap
-          </Title>
-          <Text size="xs" c="dimmed">
-            Where healers use their cooldowns in the top kills of each boss · data from Warcraft Logs
-          </Text>
+          <div>
+            <Title order={1} size="h3">
+              Healer CD heatmap
+            </Title>
+            <Text size="xs" c="dimmed">
+              Where healers use their cooldowns in the top kills of each boss · data from Warcraft Logs
+            </Text>
+          </div>
+          <PointsMeter budget={budget} checking={checking} onCheck={() => void refreshBudget(true)} />
         </div>
         {zone && (
           <BossBar
@@ -158,6 +207,8 @@ export function App() {
             loading={loading}
             errors={errors}
             selected={selected}
+            estimates={estimates}
+            pointsLeft={budget?.pointsLeft ?? null}
             onLoad={load}
             onSelect={setSelected}
           />
@@ -302,6 +353,24 @@ export function App() {
           </aside>
 
           <main>
+            {selected != null && errors.has(selected) && !current && (
+              <Alert color="red" variant="light" mb="md" title={zone?.encounters.find((e) => e.id === selected)?.name}>
+                {errors.get(selected)}
+              </Alert>
+            )}
+            {current && selected != null && loading.has(selected) && (
+              <Paper p="xs" px="md" mb="md" withBorder className="updating">
+                <Group gap="sm">
+                  <Loader size="xs" />
+                  <Text size="sm">Updating from Warcraft Logs…</Text>
+                  {estimates.get(selected) && (
+                    <Text size="xs" c="dimmed">
+                      ≈{Math.round(estimates.get(selected)!.refreshPoints)} pts
+                    </Text>
+                  )}
+                </Group>
+              </Paper>
+            )}
             {current ? (
               <BossView
                 key={current.key}
@@ -313,13 +382,24 @@ export function App() {
                 layout={layout}
                 onIncludeMode={mode === "exact" ? () => setMode("include") : null}
               />
-            ) : (
-              <Paper className="empty" p="xl" withBorder>
-                <Text c="dimmed" ta="center">
-                  Pick a boss in the bar above to download its top kills with this composition.
-                </Text>
-              </Paper>
-            )}
+            ) : selected != null && loading.has(selected) && zone ? (
+              <LoadingPanel
+                encounter={zone.encounters.find((e) => e.id === selected) ?? { id: selected, name: `Encounter ${selected}` }}
+                startedAt={started.get(selected) ?? Date.now()}
+                points={estimates.get(selected)?.points ?? null}
+              />
+            ) : zone ? (
+              <Welcome
+                raid={zone.name}
+                difficulty={zone.difficulties.find((d) => d.id === difficulty)?.name ?? ""}
+                comp={compWords}
+                encounters={zone.encounters}
+                stored={stored}
+                estimates={estimates}
+                pointsLeft={budget?.pointsLeft ?? null}
+                onOpen={(id) => (stored.has(id) ? setSelected(id) : void load(id, false))}
+              />
+            ) : null}
           </main>
         </div>
       )}

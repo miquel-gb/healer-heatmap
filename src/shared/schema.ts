@@ -212,3 +212,28 @@ export const BossResponse = z.object({
   }),
 });
 export type BossResponse = z.infer<typeof BossResponse>;
+
+/** GET /api/estimate: estimated WCL points of loading each boss (D1 only, never calls WCL). */
+export const EstimateResponse = z.object({
+  estimates: z.array(
+    z.object({
+      encounter: z.number().int(),
+      ranking: z.enum(["fresh", "stale", "missing"]),
+      /** Kills already complete in D1. */
+      stored: z.number().int(),
+      /** A normal load, and "Update" (the ranking is re-requested). */
+      points: z.number(),
+      refreshPoints: z.number(),
+    }),
+  ),
+});
+export type EstimateResponse = z.infer<typeof EstimateResponse>;
+export type BossEstimate = EstimateResponse["estimates"][number];
+
+/** GET /api/budget: last known WCL points of the server (null = unknown until a request is made). */
+export const BudgetResponse = z.object({
+  pointsLeft: z.number().nullable(),
+  limitPerHour: z.number().optional(),
+  resetInS: z.number().optional(),
+});
+export type BudgetResponse = z.infer<typeof BudgetResponse>;
