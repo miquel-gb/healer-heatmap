@@ -48,3 +48,15 @@ showed exactly 1 and 2 Holy Paladins respectively.
 
 The filter does not restrict specs that are not listed, so an exact composition
 (no additional healers) still requires the local composition-signature check.
+
+## Fight details (2026-12-04, `pnpm tools kill`)
+
+- Fight `startTime`/`endTime` and `phaseTransitions[].startTime` are relative to the report start;
+  `report.startTime` (epoch ms) + `fight.startTime` equals the ranking's `startTime` (pull time),
+  and `endTime - startTime` equals the ranking's `duration`.
+- The first phase transition is at the pull (phase 1 → 0 ms after normalising).
+- `report.phases` lists phase names for **every encounter in the report**: pick by `encounterID`.
+- `playerDetails.healers` follows WCL's role split, which can differ from the ranking's
+  `healers` count on some logs (e.g. tests/fixtures/fight.json lists 2 healers).
+- A filter such as `6.1.1` does not exclude other healers: yH78wTQRhYxZzM3C#3 matches it with
+  Holy Priest + Restoration Shaman as well, so exact compositions rely on the local signature check.

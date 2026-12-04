@@ -45,10 +45,12 @@ query Rankings($enc: Int!, $diff: Int!, $metric: FightRankingMetricType!, $page:
   } }
 }`;
 
-/** c) Fight details + composition. */
+/** c) Fight details + composition (report startTime + fight startTime = kill date). */
 export const FIGHT_QUERY = /* GraphQL */ `
 query Fight($code: String!, $fid: Int!) {
   reportData { report(code: $code) {
+    startTime
+    zone { id }
     fights(fightIDs: [$fid]) {
       id encounterID difficulty kill startTime endTime
       phaseTransitions { id startTime }

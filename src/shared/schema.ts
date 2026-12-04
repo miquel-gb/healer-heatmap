@@ -51,3 +51,40 @@ export const RankingEntry = z.object({
   healers: z.number().nullable(),
 });
 export type RankingEntry = z.infer<typeof RankingEntry>;
+
+/** Phase start within a kill, relative to the pull. */
+export const KillPhase = z.object({ id: z.number().int(), startMs: z.number() });
+export type KillPhase = z.infer<typeof KillPhase>;
+
+/** Phase names of an encounter (from report.phases). */
+export const PhaseInfo = z.object({ id: z.number().int(), name: z.string(), intermission: z.boolean() });
+export type PhaseInfo = z.infer<typeof PhaseInfo>;
+
+/** A healer of a kill. IDs are null when the class/spec slug is not in gameData. */
+export const KillHealer = z.object({
+  actorId: z.number().int(),
+  name: z.string(),
+  classSlug: z.string(),
+  specSlug: z.string(),
+  classId: z.number().int().nullable(),
+  specId: z.number().int().nullable(),
+});
+export type KillHealer = z.infer<typeof KillHealer>;
+
+/** Kill details as stored in D1 (milestone 3). Never changes once stored. */
+export const KillDetail = z.object({
+  code: z.string(),
+  fightId: z.number().int(),
+  zoneId: z.number().int().nullable(),
+  encounterId: z.number().int(),
+  difficulty: z.number().int().nullable(),
+  guild: z.string().nullable(),
+  region: z.string().nullable(),
+  killDate: z.number(), // epoch ms of the pull
+  durationMs: z.number(),
+  phases: z.array(KillPhase), // sorted by startMs; [] if the boss has no phases
+  healers: z.array(KillHealer), // sorted by signature order
+  compSignature: z.string(), // e.g. "Druid-Restoration|Paladin-Holy|Priest-Discipline"
+  fetchedAt: z.number(),
+});
+export type KillDetail = z.infer<typeof KillDetail>;

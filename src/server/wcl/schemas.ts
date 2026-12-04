@@ -109,3 +109,50 @@ export const WclPlayerDetails = z.object({
   }),
 });
 export type WclPlayerDetails = z.infer<typeof WclPlayerDetails>;
+
+/**
+ * Fight details query (FIGHT_QUERY), modelled from tests/fixtures/fight*.json.
+ * Fight and phase-transition times are relative to the report start (ms).
+ */
+export const WclFight = z.object({
+  id: z.number().int(),
+  encounterID: z.number().int(),
+  difficulty: z.number().int().nullish(),
+  kill: z.boolean().nullish(),
+  startTime: z.number(),
+  endTime: z.number(),
+  phaseTransitions: list(z.object({ id: z.number().int(), startTime: z.number() })),
+});
+
+export const WclEncounterPhases = z.object({
+  encounterID: z.number().int(),
+  separatesWipes: z.boolean().nullish(),
+  phases: list(z.object({ id: z.number().int(), name: z.string(), isIntermission: z.boolean().nullish() })),
+});
+
+export const WclFightReport = z.object({
+  reportData: z.object({
+    report: z
+      .object({
+        startTime: z.number().nullish(), // epoch ms; absent in fixtures saved before milestone 3
+        zone: z.object({ id: z.number().int() }).nullish(),
+        fights: list(WclFight),
+        phases: list(WclEncounterPhases),
+        playerDetails: z.unknown(),
+        masterData: z
+          .object({
+            actors: list(
+              z.object({
+                id: z.number().int(),
+                name: z.string(),
+                server: z.string().nullish(),
+                subType: z.string().nullish(),
+              }),
+            ),
+          })
+          .nullish(),
+      })
+      .nullable(),
+  }),
+});
+export type WclFightReport = z.infer<typeof WclFightReport>;
