@@ -30,8 +30,8 @@ export function sqliteD1() {
     }
     async run() {
       statements++;
-      sqlite.prepare(this.sql).run(...this.args);
-      return { success: true };
+      const r = sqlite.prepare(this.sql).run(...this.args);
+      return { success: true, meta: { changes: Number(r.changes) } };
     }
     runSync() {
       statements++;

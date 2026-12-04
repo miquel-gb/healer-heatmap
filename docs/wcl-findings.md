@@ -97,3 +97,15 @@ The filter does not restrict specs that are not listed, so an exact composition
   discovery links them by name. Several enemy casts share a name (one ID per caster or step).
 - Discovery cost: ~6 points per kill (fight 3 + enemy casts with abilities 2 + table 1); 8 kills per boss ≈ 50 points.
 - Timing a kill from the reviewed catalog: one query per source used (cast, damage, debuff), ~1 point each.
+
+## `/api/boss` end to end (2026-12-04, local `wrangler pages dev` against the live API)
+
+Boss 3470 Mythic, `comp=6.1.-1`, `top=10`:
+
+| Load | WCL requests | Time |
+| --- | --- | --- |
+| First (nothing in D1) | 42 (ranking 2 pages + 10 × fight, casts, boss casts, boss damage) | 8.9 s |
+| Second, identical | **0** | 17 ms |
+| `refresh=1` | 2 (ranking pages only; no new kills) | — |
+
+Response: ~19 KB for 10 kills (106 casts, 818 boss events).

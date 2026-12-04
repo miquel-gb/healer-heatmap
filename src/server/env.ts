@@ -6,6 +6,7 @@ export interface Env {
   WCL_CLIENT_ID: string;
   WCL_CLIENT_SECRET: string;
   GAME_META_TTL_HOURS?: string;
+  RANKINGS_TTL_HOURS?: string;
 }
 
 // One client (and its Budget) per isolate, so rateLimitData is remembered across requests

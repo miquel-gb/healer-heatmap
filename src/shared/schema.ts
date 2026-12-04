@@ -107,3 +107,82 @@ export const KillBossEvent = z.object({
   kind: z.enum(["cast", "debuff", "damage"]), // event source it was timed from
 });
 export type KillBossEvent = z.infer<typeof KillBossEvent>;
+
+// ---------------------------------------------------------------- /api/boss
+
+const boolParam = z
+  .union([z.boolean(), z.enum(["1", "0", "true", "false", ""])])
+  .transform((v) => v === true || v === "1" || v === "true");
+
+/** GET /api/boss query parameters. */
+export const BossQuery = z.object({
+  encounter: z.coerce.number().int().positive(),
+  difficulty: z.coerce.number().int().positive(),
+  metric: RankingMetric.default("speed"),
+  /** Composition filter in WCL syntax ("" = any composition). */
+  comp: z.string().max(200).default(""),
+  /** Local check: include = listed specs present; exact = also no extra healers. Default: inferred from comp. */
+  mode: z.enum(["include", "exact"]).optional(),
+  top: z.coerce.number().int().min(1).max(50).default(25),
+  region: z
+    .string()
+    .regex(/^[A-Za-z]{2}$/)
+    .transform((s) => s.toUpperCase())
+    .optional(),
+  /** Re-request the ranking even if the cached one is fresh (incremental: only new kills are fetched). */
+  refresh: boolParam.default(false),
+});
+export type BossQuery = z.infer<typeof BossQuery>;
+
+/** GET /api/boss response (SPEC §5): compact, with indices instead of repeated strings. */
+export const BossResponse = z.object({
+  encounter: z.object({ id: z.number().int(), name: z.string(), difficulty: z.number().int() }),
+  generatedAt: z.string(),
+  phases: z.array(PhaseInfo),
+  /** Catalog spells; casts reference them by index. */
+  spells: z.array(z.object({ id: z.number().int(), name: z.string(), spec: z.string(), kind: z.string(), cd: z.number() })),
+  /** Healer spec labels present in the kills ("Paladin-Holy"); kills[].healers reference them by index. */
+  specs: z.array(z.string()),
+  /** Boss catalog abilities (all, with `show`); bossEvents reference them by index. */
+  bossAbilities: z.array(
+    z.object({ id: z.number().int(), name: z.string(), kind: z.string(), source: z.string(), show: z.boolean() }),
+  ),
+  kills: z.array(
+    z.object({
+      code: z.string(),
+      fid: z.number().int(),
+      rank: z.number().int(), // position in the cached ranking (1-based)
+      guild: z.string().nullable(),
+      region: z.string().nullable(),
+      date: z.number(), // pull, epoch ms
+      dur: z.number(), // ms
+      healers: z.array(z.number().int()), // spec index per healer slot
+      names: z.array(z.string()), // healer name per slot
+      phases: z.array(z.tuple([z.number().int(), z.number()])), // [phaseId, startMs]
+      boss: z.boolean(), // boss events available for this kill
+    }),
+  ),
+  /** [killIdx, healerSlotIdx, spellIdx, tMs] */
+  casts: z.array(z.tuple([z.number().int(), z.number().int(), z.number().int(), z.number()])),
+  /** [killIdx, abilityIdx, tMs] */
+  bossEvents: z.array(z.tuple([z.number().int(), z.number().int(), z.number()])),
+  meta: z.object({
+    metric: RankingMetric,
+    filter: z.string(),
+    mode: z.enum(["include", "exact"]),
+    top: z.number().int(),
+    region: z.string().nullable(),
+    rankingFetchedAt: z.string(),
+    rankingSource: z.enum(["cache", "wcl", "stale-cache"]),
+    /** Ranking entries examined / dropped by the local composition check / failed to load. */
+    candidates: z.number().int(),
+    rejected: z.number().int(),
+    failed: z.number().int(),
+    /** true when points ran out (or another load held the lock): fewer kills or data than possible. */
+    partial: z.boolean(),
+    warnings: z.array(z.string()),
+    wclRequests: z.number().int(),
+    pointsLeft: z.number().nullable(),
+  }),
+});
+export type BossResponse = z.infer<typeof BossResponse>;

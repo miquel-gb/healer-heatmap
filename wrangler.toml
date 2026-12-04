@@ -8,6 +8,8 @@ pages_build_output_dir = "public"
 [vars]
 # Game metadata TTL (zones, classes/specs), in hours
 GAME_META_TTL_HOURS = "24"
+# Ranking cache TTL, in hours (1-3 during progress, 24 on farm)
+RANKINGS_TTL_HOURS = "3"
 
 [[d1_databases]]
 binding = "DB"

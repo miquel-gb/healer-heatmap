@@ -3,7 +3,7 @@
  * "kill" level (kills + kill_healers).
  */
 import { sortHealers } from "../shared/composition";
-import type { KillBossEvent, KillCast, KillDetail, KillHealer, KillPhase, PhaseInfo } from "../shared/schema";
+import type { KillBossEvent, KillCast, KillDetail, KillHealer, KillPhase, PhaseInfo, RankingEntry } from "../shared/schema";
 
 export interface MetaRow<T> {
   value: T;
@@ -348,6 +348,117 @@ export async function getKillBossEvents(
     for (const e of events.results) {
       out.get(`${e.report_code}#${e.fight_id}`)?.push({ abilityId: e.ability_id, tMs: e.t_ms, kind: e.kind });
     }
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- rankings
+
+/**
+ * Cached ranking of a combination. `kill_ids_json` holds the ordered ranking
+ * entries (candidates, possibly more than `top` so that the local composition
+ * check can drop some).
+ */
+export interface StoredRanking {
+  entries: RankingEntry[];
+  /** How many entries were asked for, and whether WCL had no more. */
+  requested: number;
+  exhausted: boolean;
+  fetchedAt: number;
+}
+
+/** Ranking cache key: the filter plus the region restriction, if any. */
+export function rankingFilterKey(filter: string, region: string | null | undefined): string {
+  return region ? `${filter}@${region}` : filter;
+}
+
+export async function getRanking(
+  db: D1Database,
+  k: { encounterId: number; difficulty: number; metric: string; filterKey: string },
+): Promise<StoredRanking | null> {
+  const row = await db
+    .prepare("SELECT kill_ids_json, fetched_at FROM rankings WHERE encounter_id = ? AND difficulty = ? AND metric = ? AND filter = ?")
+    .bind(k.encounterId, k.difficulty, k.metric, k.filterKey)
+    .first<{ kill_ids_json: string; fetched_at: number }>();
+  if (!row) return null;
+  const v = JSON.parse(row.kill_ids_json) as RankingEntry[] | { entries: RankingEntry[]; requested: number; exhausted: boolean };
+  if (Array.isArray(v)) return { entries: v, requested: v.length, exhausted: false, fetchedAt: row.fetched_at };
+  return { ...v, fetchedAt: row.fetched_at };
+}
+
+export async function putRanking(
+  db: D1Database,
+  k: { encounterId: number; difficulty: number; metric: string; filterKey: string },
+  r: Omit<StoredRanking, "fetchedAt">,
+  fetchedAt: number,
+): Promise<void> {
+  await db
+    .prepare(
+      "INSERT INTO rankings (encounter_id, difficulty, metric, filter, kill_ids_json, fetched_at) VALUES (?, ?, ?, ?, ?, ?) " +
+        "ON CONFLICT(encounter_id, difficulty, metric, filter) DO UPDATE SET kill_ids_json = excluded.kill_ids_json, fetched_at = excluded.fetched_at",
+    )
+    .bind(k.encounterId, k.difficulty, k.metric, k.filterKey, JSON.stringify({ entries: r.entries, requested: r.requested, exhausted: r.exhausted }), fetchedAt)
+    .run();
+}
+
+// ---------------------------------------------------------------- locks
+
+/** Takes the lock if it is free or expired. Returns true when this caller holds it. */
+export async function acquireLock(db: D1Database, key: string, ttlMs: number, now: number): Promise<boolean> {
+  const res = await db
+    .prepare(
+      "INSERT INTO locks (key, expires_at) VALUES (?, ?) " +
+        "ON CONFLICT(key) DO UPDATE SET expires_at = excluded.expires_at WHERE locks.expires_at <= ?",
+    )
+    .bind(key, now + ttlMs, now)
+    .run();
+  return (res.meta?.changes ?? 0) > 0;
+}
+
+export async function releaseLock(db: D1Database, key: string): Promise<void> {
+  await db.prepare("DELETE FROM locks WHERE key = ?").bind(key).run();
+}
+
+export async function isLocked(db: D1Database, key: string, now: number): Promise<boolean> {
+  const row = await db.prepare("SELECT expires_at FROM locks WHERE key = ?").bind(key).first<{ expires_at: number }>();
+  return !!row && row.expires_at > now;
+}
+
+// ---------------------------------------------------------------- failures
+
+export async function putKillFailures(
+  db: D1Database,
+  failures: ReadonlyArray<{ code: string; fightId: number; error: string }>,
+  retryAfter: number,
+): Promise<void> {
+  if (!failures.length) return;
+  await db.batch(
+    failures.map((f) =>
+      db
+        .prepare(
+          "INSERT INTO kill_failures (report_code, fight_id, error, retry_after) VALUES (?, ?, ?, ?) " +
+            "ON CONFLICT(report_code, fight_id) DO UPDATE SET error = excluded.error, retry_after = excluded.retry_after",
+        )
+        .bind(f.code, f.fightId, f.error.slice(0, 500), retryAfter),
+    ),
+  );
+}
+
+/** Kills ("code#fightId") that failed recently and must not be requested yet. */
+export async function getRecentFailures(
+  db: D1Database,
+  refs: ReadonlyArray<{ code: string; fightId: number }>,
+  now: number,
+): Promise<Set<string>> {
+  const codes = [...new Set(refs.map((r) => r.code))];
+  const out = new Set<string>();
+  for (let i = 0; i < codes.length; i += IN_CHUNK) {
+    const chunk = codes.slice(i, i + IN_CHUNK);
+    const rows = await db
+      .prepare(`SELECT report_code, fight_id FROM kill_failures WHERE retry_after > ? AND report_code IN (${chunk.map(() => "?").join(", ")})`)
+      .bind(now, ...chunk)
+      .all<{ report_code: string; fight_id: number }>();
+    for (const r of rows.results) out.add(`${r.report_code}#${r.fight_id}`);
   }
   return out;
 }
