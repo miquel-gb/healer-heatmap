@@ -1,3 +1,4 @@
+import { Table, Text, Title } from "@mantine/core";
 import type { Association, CdAssociation } from "../../shared/analysis";
 import { ordinal } from "../../shared/timeline";
 
@@ -13,11 +14,11 @@ function Match({ a }: { a: Association }) {
   return (
     <>
       <b>{pct(a.share)}</b> near the {ordinal(a.nth)} {a.name}{" "}
-      <span className="hint">
+      <Text span size="xs" c="dimmed">
         {fmtDelay(a.delay.median)}
         {fmtDelay(a.delay.p25) !== fmtDelay(a.delay.p75) && ` (${fmtDelay(a.delay.p25)} to ${fmtDelay(a.delay.p75)})`} · {a.kills}{" "}
         {a.kills === 1 ? "kill" : "kills"}
-      </span>
+      </Text>
     </>
   );
 }
@@ -34,41 +35,52 @@ interface Props {
 export function AssociationTable({ rows, selected, onSelect, beforeS, afterS }: Props) {
   return (
     <>
-      <h3>CD ↔ boss mechanic</h3>
-      <p className="hint">
+      <Title order={3} size="h5">
+        CD ↔ boss mechanic
+      </Title>
+      <Text size="xs" c="dimmed" mb={6}>
         For each cast, the closest use of a shown boss ability between {beforeS} s before and {afterS} s after it (delay = cast − mechanic;
         negative = cast before). Click a row to see it kill by kill below.
-      </p>
-      <table className="kills assoc">
-        <thead>
-          <tr>
-            <th>CD</th>
-            <th>Casts</th>
-            <th>Most often near</th>
-            <th>Also</th>
-            <th>No mechanic</th>
-          </tr>
-        </thead>
-        <tbody>
+      </Text>
+      <Table highlightOnHover verticalSpacing={4} fz="xs" className="assoc">
+        <Table.Thead>
+          <Table.Tr>
+            <Table.Th>CD</Table.Th>
+            <Table.Th>Casts</Table.Th>
+            <Table.Th>Most often near</Table.Th>
+            <Table.Th>Also</Table.Th>
+            <Table.Th>No mechanic</Table.Th>
+          </Table.Tr>
+        </Table.Thead>
+        <Table.Tbody>
           {rows.map((row) => (
-            <tr key={row.spellIdx} className={row.spellIdx === selected ? "selected" : undefined} onClick={() => onSelect(row)}>
-              <td>
-                {row.name} <span className="hint">{row.spec.replace("-", " ")}</span>
-              </td>
-              <td>{row.casts}</td>
-              <td>{row.top[0] ? <Match a={row.top[0]} /> : <span className="hint">—</span>}</td>
-              <td>
+            <Table.Tr
+              key={row.spellIdx}
+              className={row.spellIdx === selected ? "selected" : undefined}
+              onClick={() => onSelect(row)}
+            >
+              <Table.Td>
+                <Text span size="xs" fw={600}>
+                  {row.name}
+                </Text>{" "}
+                <Text span size="xs" c="dimmed">
+                  {row.spec.replace("-", " ")}
+                </Text>
+              </Table.Td>
+              <Table.Td>{row.casts}</Table.Td>
+              <Table.Td>{row.top[0] ? <Match a={row.top[0]} /> : <Text span size="xs" c="dimmed">—</Text>}</Table.Td>
+              <Table.Td>
                 {row.top.slice(1).map((a) => (
                   <div key={`${a.abilityIdx}:${a.nth}`}>
                     <Match a={a} />
                   </div>
                 ))}
-              </td>
-              <td>{row.casts ? pct(row.unmatched / row.casts) : ""}</td>
-            </tr>
+              </Table.Td>
+              <Table.Td>{row.casts ? pct(row.unmatched / row.casts) : ""}</Table.Td>
+            </Table.Tr>
           ))}
-        </tbody>
-      </table>
+        </Table.Tbody>
+      </Table>
     </>
   );
 }

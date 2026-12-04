@@ -7,7 +7,7 @@ import type { StripRow } from "../shared/analysis";
 import type { BossResponse } from "../shared/schema";
 import type { TimeAxis } from "../shared/timeAxis";
 import { fmtTime, killUrl, ordinal, type PhaseBand } from "../shared/timeline";
-import { clip, esc, LABEL_WIDTH, phaseFill, timeDataZoom, timeXAxis, type RenderApi, type RenderParams } from "./chartOption";
+import { C, clip, darkCategoryAxis, darkTooltip, esc, LABEL_WIDTH, phaseFill, timeDataZoom, timeXAxis, type RenderApi, type RenderParams } from "./chartOption";
 
 const ROW_H = 16;
 const TOP = 8;
@@ -44,13 +44,15 @@ export function buildStripOption(x: StripInput): Record<string, unknown> {
       inverse: true,
       axisTick: { show: false },
       triggerEvent: true,
-      axisLabel: { width: LABEL_WIDTH - 12, overflow: "truncate", fontSize: 11, color: "#1d4ed8" },
+      ...darkCategoryAxis,
+      axisLabel: { width: LABEL_WIDTH - 12, overflow: "truncate", fontSize: 11, color: C.link },
     },
     dataZoom: timeDataZoom(axis, [0]),
     tooltip: {
       trigger: "item",
       enterable: true,
       confine: true,
+      ...darkTooltip,
       extraCssText: "max-width: 340px; white-space: normal;",
       // axis-triggered calls (shared cursor between connected charts) carry an array: no tooltip
       formatter: (p: { seriesIndex: number; value?: number[] } | unknown[]) =>
@@ -68,7 +70,7 @@ export function buildStripOption(x: StripInput): Record<string, unknown> {
           const [x1] = api.coord([api.value(2), api.value(1)]);
           const h = api.size([0, 1])[1];
           const rect = clip(x0, yc - h / 2, x1 - x0, h, params.coordSys);
-          return rect ? { type: "rect", shape: rect, style: { fill: phaseFill(api.value(4) === 1, api.value(3)), opacity: 0.55 } } : null;
+          return rect ? { type: "rect", shape: rect, style: { fill: phaseFill(api.value(4) === 1, api.value(3)), opacity: 0.35 } } : null;
         },
       },
       {
@@ -81,7 +83,7 @@ export function buildStripOption(x: StripInput): Record<string, unknown> {
           const cs = params.coordSys;
           if (xm < cs.x || xm > cs.x + cs.width) return null;
           const h = api.size([0, 1])[1] * 0.8;
-          return { type: "rect", shape: { x: xm - 1.5, y: yc - h / 2, width: 3, height: h }, style: { fill: "#c0392b", opacity: 0.75 } };
+          return { type: "rect", shape: { x: xm - 1.5, y: yc - h / 2, width: 3, height: h }, style: { fill: C.boss, opacity: 0.8 } };
         },
       },
       {
@@ -93,7 +95,7 @@ export function buildStripOption(x: StripInput): Record<string, unknown> {
           const [xm, yc] = api.coord([api.value(0), api.value(1)]);
           const cs = params.coordSys;
           if (xm < cs.x || xm > cs.x + cs.width) return null;
-          return { type: "circle", shape: { cx: xm, cy: yc, r: 4.5 }, style: { fill: "#08519c", stroke: "#fff", lineWidth: 1 } };
+          return { type: "circle", shape: { cx: xm, cy: yc, r: 4.5 }, style: { fill: C.cast, stroke: C.bg, lineWidth: 1 } };
         },
       },
     ],
@@ -104,7 +106,7 @@ function tooltip(x: StripInput, series: number, v: number[]): string {
   const row = x.rows[v[1]!]!;
   const k = x.r.kills[row.kill]!;
   const where = x.axis.mode === "absolute" ? "" : ` (${esc(x.axis.fmtLong(v[0]!))})`;
-  const link = `<a href="${killUrl(k.code, k.fid)}" target="_blank" rel="noopener">${esc(killLabel(k))} on WCL</a>`;
+  const link = `<a href="${killUrl(k.code, k.fid)}" target="_blank" rel="noopener" style="color:${C.link}">${esc(killLabel(k))} on WCL</a>`;
   if (series === 1) return `<b>${ordinal(v[3]!)} ${esc(x.abilityName ?? "")}</b> at ${fmtTime(v[2]!)}${where}<br/>${link}`;
   const name = k.names[v[3]!] ?? "?";
   return `<b>${esc(x.spellName)}</b> by ${esc(name)} at ${fmtTime(v[2]!)}${where}<br/>${link}`;

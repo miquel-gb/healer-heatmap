@@ -25,7 +25,35 @@ const TOP = 34;
 const BOTTOM = 56;
 
 /** Sequential single-hue scale (light → dark blue), readable with colour-vision deficiencies. */
-export const HEAT_COLORS = ["#e3eef9", "#9ecae1", "#4292c6", "#08519c", "#08306b"];
+export const HEAT_COLORS = ["#1e3b5e", "#21548a", "#2f7bc0", "#5aa9f0", "#c3e3ff"];
+
+/** Dark palette shared by the charts (matches the Mantine dark theme). */
+export const C = {
+  text: "#c9cdd3",
+  muted: "#8b919a",
+  grid: "#2c2f36",
+  axis: "#3a3e46",
+  boss: "#ff6b6b",
+  cast: "#74c0fc",
+  link: "#74c0fc",
+  phaseA: "#1f3b2b",
+  phaseB: "#25472f",
+  intermission: "#4a3519",
+  phaseText: "#e3e6ea",
+  bg: "#1a1b1e",
+};
+
+/** Common dark tooltip / axis styling. */
+export const darkTooltip = {
+  backgroundColor: "#25262b",
+  borderColor: "#3a3e46",
+  textStyle: { color: "#e9ecef", fontSize: 12 },
+};
+
+export const darkCategoryAxis = {
+  axisLine: { lineStyle: { color: C.axis } },
+  axisLabel: { color: C.text },
+};
 
 export interface ChartInput {
   r: BossResponse;
@@ -71,23 +99,39 @@ export function timeXAxis(axis: Heatmap["axis"], gridIndex: number, labels: bool
     gridIndex,
     min: 0,
     max: axis.max,
-    axisLabel: { show: labels, formatter: (v: number) => axis.fmt(v), hideOverlap: true, ...custom },
-    axisTick: { show: labels, ...custom },
-    splitLine: { show: labels, lineStyle: { color: "#eef1f5" } },
-    axisPointer: { show: true, type: "line", label: { show: labels, formatter: (p: { value: number }) => axis.fmtLong(p.value) } },
+    axisLabel: { show: labels, formatter: (v: number) => axis.fmt(v), hideOverlap: true, color: C.muted, ...custom },
+    axisTick: { show: labels, lineStyle: { color: C.axis }, ...custom },
+    axisLine: { lineStyle: { color: C.axis } },
+    splitLine: { show: labels, lineStyle: { color: C.grid } },
+    axisPointer: { show: true, type: "line", lineStyle: { color: "#6b7280" }, label: { show: labels, backgroundColor: "#3a3e46", color: "#e9ecef", formatter: (p: { value: number }) => axis.fmtLong(p.value) } },
   };
 }
 
 export function timeDataZoom(axis: Heatmap["axis"], xAxisIndex: number[]) {
   return [
     { id: "zoomInside", type: "inside", xAxisIndex, filterMode: "none" },
-    { id: "zoomSlider", type: "slider", xAxisIndex, filterMode: "none", bottom: 8, height: 18, labelFormatter: (v: number) => axis.fmtLong(v) },
+    {
+      id: "zoomSlider",
+      type: "slider",
+      xAxisIndex,
+      filterMode: "none",
+      bottom: 8,
+      height: 18,
+      labelFormatter: (v: number) => axis.fmtLong(v),
+      borderColor: C.axis,
+      backgroundColor: "rgba(255,255,255,0.03)",
+      fillerColor: "rgba(116,192,252,0.15)",
+      dataBackground: { lineStyle: { color: C.axis }, areaStyle: { color: "rgba(255,255,255,0.05)" } },
+      handleStyle: { color: "#5c6370", borderColor: "#8b919a" },
+      moveHandleStyle: { color: "#5c6370" },
+      textStyle: { color: C.muted },
+    },
   ];
 }
 
 /** Phase band fill (by position in the phase order). */
 export function phaseFill(intermission: boolean, i: number): string {
-  return intermission ? "#fdebd0" : i % 2 ? "#e8f0e3" : "#dbe9d2";
+  return intermission ? C.intermission : i % 2 ? C.phaseB : C.phaseA;
 }
 
 export function buildChartOption(x: ChartInput): Record<string, unknown> {
@@ -98,9 +142,25 @@ export function buildChartOption(x: ChartInput): Record<string, unknown> {
   const grids = layout.grids.map((g) => ({ left: LABEL_WIDTH, right: 24, top: g.top, height: g.height }));
   const xAxis = [0, 1, 2].map((i) => timeXAxis(axis, i, i === 2));
   const yAxis = [
-    { type: "category", gridIndex: 0, data: ["Phases"], axisTick: { show: false } },
-    { type: "category", gridIndex: 1, data: tracks.length ? tracks.map((t) => t.name) : ["(no boss abilities)"], inverse: true, axisTick: { show: false } },
-    { type: "category", gridIndex: 2, data: rowLabels, inverse: true, axisTick: { show: false }, axisLabel: { width: LABEL_WIDTH - 12, overflow: "truncate" } },
+    { type: "category", gridIndex: 0, data: ["Phases"], axisTick: { show: false }, ...darkCategoryAxis },
+    {
+      type: "category",
+      gridIndex: 1,
+      data: tracks.length ? tracks.map((t) => t.name) : ["(no boss abilities)"],
+      inverse: true,
+      axisTick: { show: false },
+      ...darkCategoryAxis,
+      axisLabel: { color: C.boss },
+    },
+    {
+      type: "category",
+      gridIndex: 2,
+      data: rowLabels,
+      inverse: true,
+      axisTick: { show: false },
+      ...darkCategoryAxis,
+      axisLabel: { width: LABEL_WIDTH - 12, overflow: "truncate", color: C.text },
+    },
   ];
 
   const phaseData = phases.map((p, i) => [p.median, i, p.end, p.p25, p.p75]);
@@ -129,12 +189,14 @@ export function buildChartOption(x: ChartInput): Record<string, unknown> {
       itemHeight: 140,
       itemWidth: 10,
       text: ["100% of kills", "0%"],
+      textStyle: { color: C.muted },
       calculable: false,
     },
     tooltip: {
       trigger: "item",
       enterable: true,
       confine: true,
+      ...darkTooltip,
       extraCssText: "max-width: 380px; white-space: normal;",
       // axis-triggered calls (shared cursor between connected charts) carry an array: no tooltip
       formatter: (p: { seriesIndex: number; value?: number[] } | unknown[]) =>
@@ -165,12 +227,12 @@ export function buildChartOption(x: ChartInput): Record<string, unknown> {
               {
                 type: "rect",
                 shape: rect,
-                style: { fill: phaseFill(band.intermission, i), stroke: "#fff" },
+                style: { fill: phaseFill(band.intermission, i), stroke: C.bg },
               },
-              ...(iqr && i > 0 && q1 > q0 ? [{ type: "rect", shape: iqr, style: { fill: "rgba(0,0,0,0.18)" } }] : []),
+              ...(iqr && i > 0 && q1 > q0 ? [{ type: "rect", shape: iqr, style: { fill: "rgba(255,255,255,0.12)" } }] : []),
               {
                 type: "text",
-                style: { text: band.name, x: rect.x + 6, y: yc, verticalAlign: "middle", fill: "#333", fontSize: 11, width: Math.max(0, rect.width - 10), overflow: "truncate" },
+                style: { text: band.name, x: rect.x + 6, y: yc, verticalAlign: "middle", fill: C.phaseText, fontSize: 11, width: Math.max(0, rect.width - 10), overflow: "truncate" },
               },
             ],
           };
@@ -192,9 +254,9 @@ export function buildChartOption(x: ChartInput): Record<string, unknown> {
           return {
             type: "group",
             children: [
-              { type: "line", shape: { x1: Math.max(cs.x, x25), y1: yc, x2: Math.min(cs.x + cs.width, x75), y2: yc }, style: { stroke: "#c0392b", lineWidth: 3, opacity: 0.35 } },
-              { type: "circle", shape: { cx: xm, cy: yc, r: 7 }, style: { fill: "#c0392b" } },
-              { type: "text", style: { text: String(api.value(4)), x: xm, y: yc, align: "center", verticalAlign: "middle", fill: "#fff", fontSize: 9, fontWeight: "bold" } },
+              { type: "line", shape: { x1: Math.max(cs.x, x25), y1: yc, x2: Math.min(cs.x + cs.width, x75), y2: yc }, style: { stroke: C.boss, lineWidth: 3, opacity: 0.4 } },
+              { type: "circle", shape: { cx: xm, cy: yc, r: 7 }, style: { fill: C.boss } },
+              { type: "text", style: { text: String(api.value(4)), x: xm, y: yc, align: "center", verticalAlign: "middle", fill: "#1a1b1e", fontSize: 9, fontWeight: "bold" } },
             ],
           };
         },
@@ -240,15 +302,15 @@ function tooltip(x: ChartInput, series: number, v: number[]): string {
   const kills = cell.kills
     .map((k) => r.kills[k]!)
     .sort((a, b) => a.rank - b.rank)
-    .map((k) => `<a href="${killUrl(k.code, k.fid)}" target="_blank" rel="noopener">#${k.rank} ${esc(k.guild ?? "?")}</a>`)
+    .map((k) => `<a href="${killUrl(k.code, k.fid)}" target="_blank" rel="noopener" style="color:${C.link}">#${k.rank} ${esc(k.guild ?? "?")}</a>`)
     .join(", ");
   const near = usesNear(tracks, from, to, axis.nearWindow)
     .map((u) => `${ordinal(u.nth)} ${esc(u.name)} ≈ ${axis.fmtLong(u.median)}`)
     .join("<br/>");
   return (
-    `<b>${esc(row.name)}</b> <span style="color:#666">${esc(row.spec)}</span><br/>` +
+    `<b>${esc(row.name)}</b> <span style="color:${C.muted}">${esc(row.spec)}</span><br/>` +
     `${axis.fmtLong(from)} – ${axis.fmt(to)}: <b>${Math.round(cell.pct * 100)}%</b> of kills (${cell.kills.length}/${row.n})<br/>` +
     `<div style="margin-top:4px">${kills}</div>` +
-    (near ? `<div style="margin-top:6px;color:#c0392b">Boss (±5 s):<br/>${near}</div>` : "")
+    (near ? `<div style="margin-top:6px;color:${C.boss}">Boss (±5 s):<br/>${near}</div>` : "")
   );
 }

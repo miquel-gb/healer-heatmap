@@ -1,3 +1,4 @@
+import { Alert, Anchor, Badge, Button, Checkbox, Code, Group, Paper, Stack, Table, Text, Title } from "@mantine/core";
 import { useMemo, useState } from "react";
 import { cdAssociations, DEFAULT_ASSOC_WINDOW } from "../../shared/analysis";
 import type { BossResponse } from "../../shared/schema";
@@ -51,109 +52,155 @@ export function BossView({ r, savedAt, binS, order, timeMode, onIncludeMode }: P
   const compText = m.filter ? (m.mode === "exact" ? "exact composition" : "composition includes the chosen specs") : "any composition";
 
   return (
-    <section className="boss-view">
-      <header>
-        <h2>
-          {r.encounter.name} <small>{m.metric === "speed" ? "Speed" : "Execution"}</small>
-        </h2>
-        <p className="summary">
-          <b>{n} kills</b> · {compText}
-          {m.filter && <code> {m.filter}</code>} · ranking {ago(Date.parse(m.rankingFetchedAt))} · loaded {ago(savedAt)}
-          {m.rejected > 0 && ` · ${m.rejected} dropped by the composition check`}
-        </p>
-        {n < m.top && (
-          <p className="warn">
-            Only {n} of {m.top} kills match this composition.
-            {onIncludeMode && (
-              <button type="button" onClick={onIncludeMode}>
-                Switch to Includes
-              </button>
+    <Stack gap="md" className="boss-view">
+      <Paper p="md" withBorder>
+        <Group justify="space-between" align="flex-start" wrap="nowrap">
+          <div>
+            <Group gap="xs" align="baseline">
+              <Title order={2} size="h3">
+                {r.encounter.name}
+              </Title>
+              <Badge variant="light" size="sm">
+                {m.metric === "speed" ? "Speed" : "Execution"}
+              </Badge>
+            </Group>
+            <Text size="sm" mt={4}>
+              <b>{n} kills</b> · {compText}
+              {m.filter && <Code ml={4}>{m.filter}</Code>}
+            </Text>
+            <Text size="xs" c="dimmed">
+              Ranking {ago(Date.parse(m.rankingFetchedAt))} · loaded {ago(savedAt)}
+              {m.rejected > 0 && ` · ${m.rejected} dropped by the composition check`}
+            </Text>
+          </div>
+          {n > 0 && (
+            <Checkbox
+              size="xs"
+              checked={showHidden}
+              onChange={(e) => setShowHidden(e.currentTarget.checked)}
+              label={`Hidden boss abilities (${allTracks.length - allTracks.filter((t) => t.show).length})`}
+            />
+          )}
+        </Group>
+        {(n < m.top || (n > 0 && n < 10) || m.warnings.length > 0) && (
+          <Stack gap={6} mt="sm">
+            {n < m.top && (
+              <Alert color="yellow" variant="light" p="xs">
+                <Group gap="sm">
+                  <Text size="sm">
+                    Only {n} of {m.top} kills match this composition.
+                  </Text>
+                  {onIncludeMode && (
+                    <Button size="compact-xs" variant="light" color="yellow" onClick={onIncludeMode}>
+                      Switch to Includes
+                    </Button>
+                  )}
+                </Group>
+              </Alert>
             )}
-          </p>
+            {n > 0 && n < 10 && (
+              <Alert color="yellow" variant="light" p="xs">
+                <Text size="sm">Fewer than 10 kills: the heatmap is not very representative.</Text>
+              </Alert>
+            )}
+            {m.warnings.map((w) => (
+              <Alert key={w} color="orange" variant="light" p="xs">
+                <Text size="sm">{w}</Text>
+              </Alert>
+            ))}
+          </Stack>
         )}
-        {n > 0 && n < 10 && <p className="warn">Fewer than 10 kills: the heatmap is not very representative.</p>}
-        {m.warnings.map((w) => (
-          <p key={w} className="warn">
-            {w}
-          </p>
-        ))}
-      </header>
+      </Paper>
 
       {n > 0 && (
         <>
-          <div className="chart-tools">
-            <label>
-              <input type="checkbox" checked={showHidden} onChange={(e) => setShowHidden(e.target.checked)} /> Hidden boss abilities (
-              {allTracks.length - allTracks.filter((t) => t.show).length})
-            </label>
-            <span className="hint">{MODE_HINT[timeMode]} · colour = % of kills that used the CD in that window · numbers on red dots = 1st, 2nd… use · scroll to zoom</span>
-          </div>
-          <TimelineChart {...chartInput} />
-          <AssociationTable
-            rows={assoc}
-            selected={spell}
-            beforeS={DEFAULT_ASSOC_WINDOW.beforeMs / 1000}
-            afterS={DEFAULT_ASSOC_WINDOW.afterMs / 1000}
-            onSelect={(row) => {
-              setStripSpell(row.spellIdx);
-              setStripAbility(row.top[0]?.abilityIdx ?? null);
-            }}
-          />
-          {spell != null && (
-            <StripPlot
-              r={r}
-              axis={axis}
-              phases={phases}
-              kills={kills}
-              cds={heatmap.rows}
-              abilities={shownAbilities}
-              spellIdx={spell}
-              abilityIdx={ability}
-              onSpell={(i) => {
-                setStripSpell(i);
-                setStripAbility(undefined);
+          <Paper p="md" withBorder>
+            <Text size="xs" c="dimmed" mb={4}>
+              {MODE_HINT[timeMode]} · colour = % of kills that used the CD in that window · numbers on red dots = 1st, 2nd… use · scroll to
+              zoom
+            </Text>
+            <TimelineChart {...chartInput} />
+          </Paper>
+          <Paper p="md" withBorder>
+            <AssociationTable
+              rows={assoc}
+              selected={spell}
+              beforeS={DEFAULT_ASSOC_WINDOW.beforeMs / 1000}
+              afterS={DEFAULT_ASSOC_WINDOW.afterMs / 1000}
+              onSelect={(row) => {
+                setStripSpell(row.spellIdx);
+                setStripAbility(row.top[0]?.abilityIdx ?? null);
               }}
-              onAbility={setStripAbility}
             />
+          </Paper>
+          {spell != null && (
+            <Paper p="md" withBorder>
+              <StripPlot
+                r={r}
+                axis={axis}
+                phases={phases}
+                kills={kills}
+                cds={heatmap.rows}
+                abilities={shownAbilities}
+                spellIdx={spell}
+                abilityIdx={ability}
+                onSpell={(i) => {
+                  setStripSpell(i);
+                  setStripAbility(undefined);
+                }}
+                onAbility={setStripAbility}
+              />
+            </Paper>
           )}
         </>
       )}
 
-      <h3>Kills {order === "date" ? "(by date, oldest first)" : "(by ranking)"}</h3>
-      {order === "date" && <p className="hint">Best kill of each guild, ordered by date — not the first kills in the world.</p>}
-      <table className="kills">
-        <thead>
-          <tr>
-            <th>#</th>
-            <th>Guild</th>
-            <th>Date</th>
-            <th>Time</th>
-            <th>Healers</th>
-            <th>Log</th>
-          </tr>
-        </thead>
-        <tbody>
-          {kills.map((i) => {
-            const k = r.kills[i]!;
-            return (
-              <tr key={`${k.code}-${k.fid}`}>
-                <td>{k.rank}</td>
-                <td>
-                  {k.guild ?? "?"} <span className="hint">{k.region}</span>
-                </td>
-                <td>{new Date(k.date).toISOString().slice(0, 10)}</td>
-                <td>{fmtTime(k.dur)}</td>
-                <td>{k.healers.map((s, h) => `${k.names[h]} (${r.specs[s]!.replace("-", " ")})`).join(", ")}</td>
-                <td>
-                  <a href={killUrl(k.code, k.fid)} target="_blank" rel="noopener">
-                    WCL
-                  </a>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </section>
+      <Paper p="md" withBorder>
+        <Title order={3} size="h5" mb={4}>
+          Kills {order === "date" ? "(by date, oldest first)" : "(by ranking)"}
+        </Title>
+        {order === "date" && (
+          <Text size="xs" c="dimmed" mb={4}>
+            Best kill of each guild, ordered by date — not the first kills in the world.
+          </Text>
+        )}
+        <Table striped highlightOnHover verticalSpacing={4} fz="xs">
+          <Table.Thead>
+            <Table.Tr>
+              <Table.Th>#</Table.Th>
+              <Table.Th>Guild</Table.Th>
+              <Table.Th>Date</Table.Th>
+              <Table.Th>Time</Table.Th>
+              <Table.Th>Healers</Table.Th>
+              <Table.Th>Log</Table.Th>
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
+            {kills.map((i) => {
+              const k = r.kills[i]!;
+              return (
+                <Table.Tr key={`${k.code}-${k.fid}`}>
+                  <Table.Td>{k.rank}</Table.Td>
+                  <Table.Td>
+                    {k.guild ?? "?"}{" "}
+                    <Text span size="xs" c="dimmed">
+                      {k.region}
+                    </Text>
+                  </Table.Td>
+                  <Table.Td>{new Date(k.date).toISOString().slice(0, 10)}</Table.Td>
+                  <Table.Td>{fmtTime(k.dur)}</Table.Td>
+                  <Table.Td>{k.healers.map((s, h) => `${k.names[h]} (${r.specs[s]!.replace("-", " ")})`).join(", ")}</Table.Td>
+                  <Table.Td>
+                    <Anchor href={killUrl(k.code, k.fid)} target="_blank" rel="noopener" size="xs">
+                      WCL
+                    </Anchor>
+                  </Table.Td>
+                </Table.Tr>
+              );
+            })}
+          </Table.Tbody>
+        </Table>
+      </Paper>
+    </Stack>
   );
 }

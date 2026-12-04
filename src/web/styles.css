@@ -1,64 +1,69 @@
-:root {
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  color: #1f2933;
-  background: #f6f7f9;
-  font-size: 14px;
-}
+/* Layout and the few bits Mantine does not style (dark theme comes from MantineProvider). */
 body { margin: 0; }
-h1 { margin: 0; font-size: 20px; }
-h2 { margin: 0 0 4px; font-size: 18px; }
-h2 small { font-weight: normal; color: #6b7280; font-size: 13px; }
-h3 { font-size: 15px; margin: 20px 0 6px; }
-a { color: #1d4ed8; }
-code { background: #eef1f5; padding: 0 4px; border-radius: 3px; }
-button { font: inherit; cursor: pointer; border: 1px solid #c8ced6; background: #fff; border-radius: 4px; padding: 2px 10px; }
-button:disabled { cursor: default; opacity: 0.5; }
-button.link { border: none; background: none; color: #1d4ed8; padding: 0; text-decoration: underline; }
-select { font: inherit; }
 
-.app { max-width: 1500px; margin: 0 auto; padding: 16px; }
-.top { margin-bottom: 12px; }
-.hint { color: #6b7280; font-size: 12px; }
-.error { color: #b91c1c; }
-.warn { background: #fff7e0; border-left: 3px solid #f0b429; padding: 4px 8px; margin: 4px 0; }
-.warn button { margin-left: 8px; }
+.app { min-height: 100vh; }
 
-.layout { display: grid; grid-template-columns: 290px 1fr; gap: 16px; align-items: start; }
-.controls { background: #fff; border: 1px solid #e3e6ea; border-radius: 6px; padding: 12px; display: flex; flex-direction: column; gap: 8px; position: sticky; top: 8px; }
-.controls > label { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.controls select { max-width: 170px; }
-main { min-width: 0; }
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 16px 10px;
+  background: rgba(26, 27, 30, 0.92);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--mantine-color-dark-4);
+}
 
-.comp { border: 1px solid #e3e6ea; border-radius: 6px; padding: 6px 8px; margin: 0; }
-.comp legend { font-weight: 600; font-size: 13px; }
-.comp-specs { display: flex; flex-direction: column; gap: 2px; }
-.comp-spec { display: grid; grid-template-columns: 1fr 26px 22px 26px; align-items: center; gap: 2px; padding: 1px 4px; border-radius: 4px; }
-.comp-spec.on { background: #e6f0fb; }
-.comp-spec button { padding: 0; }
-.comp-count { text-align: center; font-variant-numeric: tabular-nums; }
-.comp-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; font-size: 12px; }
-.comp-actions label { width: 100%; }
+/* Boss bar: one row of tabs, scrolls sideways when the raid has many bosses */
+.boss-bar { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: thin; }
+.boss-tab {
+  flex: 1 1 0;
+  min-width: 130px;
+  max-width: 220px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 4px 4px 0;
+  border-radius: var(--mantine-radius-md);
+  border: 1px solid var(--mantine-color-dark-4);
+  background: var(--mantine-color-dark-6);
+  transition: border-color 120ms, background 120ms;
+}
+.boss-tab:hover { border-color: var(--mantine-color-dark-2); }
+.boss-tab.loaded { background: var(--mantine-color-dark-5); }
+.boss-tab.selected { border-color: var(--mantine-color-blue-5); background: rgba(34, 139, 230, 0.14); box-shadow: inset 0 -2px 0 var(--mantine-color-blue-5); }
+.boss-tab.failed { border-color: var(--mantine-color-red-8); }
+.boss-main { flex: 1; min-width: 0; padding: 2px 4px 2px 10px; display: grid; grid-template-columns: auto 1fr; column-gap: 6px; }
+.boss-main:disabled { cursor: progress; }
+.boss-index { grid-row: span 2; align-self: center; font-variant-numeric: tabular-nums; }
+.boss-title { line-height: 1.25; }
+.boss-action { flex: none; }
 
-.boss-list { list-style: none; margin: 0 0 12px; padding: 0; background: #fff; border: 1px solid #e3e6ea; border-radius: 6px; }
-.boss-list li { display: grid; grid-template-columns: 220px 1fr auto; align-items: center; gap: 8px; padding: 5px 10px; border-top: 1px solid #f0f2f5; }
-.boss-list li:first-child { border-top: none; }
-.boss-list li.selected { background: #eef5ff; }
-.boss-name { border: none; background: none; text-align: left; padding: 0; font-weight: 600; color: #1f2933; }
-.boss-name:disabled { opacity: 0.7; }
-.boss-status { color: #6b7280; font-size: 12px; }
+.layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 16px; align-items: start; padding: 16px; max-width: 1800px; margin: 0 auto; }
+.controls {
+  position: sticky;
+  top: calc(var(--topbar-h, 110px) + 16px);
+  max-height: calc(100vh - var(--topbar-h, 110px) - 32px);
+  overflow-y: auto;
+  padding: 14px;
+  border-radius: var(--mantine-radius-md);
+  border: 1px solid var(--mantine-color-dark-4);
+  background: var(--mantine-color-dark-7);
+  scrollbar-width: thin;
+}
 
-.boss-view { background: #fff; border: 1px solid #e3e6ea; border-radius: 6px; padding: 12px; }
-.summary { margin: 2px 0 6px; }
-.chart-tools { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 8px 0 0; font-size: 12px; }
+.comp-spec { padding: 1px 4px; border-radius: var(--mantine-radius-sm); }
+.comp-spec.on { background: rgba(34, 139, 230, 0.12); }
+.comp-name { flex: 1; min-width: 0; }
+
 .chart { width: 100%; }
-.empty { padding: 24px; text-align: center; }
 
-table.kills { border-collapse: collapse; width: 100%; font-size: 12px; }
-table.kills th, table.kills td { text-align: left; padding: 3px 6px; border-top: 1px solid #f0f2f5; vertical-align: top; }
-table.kills th { color: #6b7280; font-weight: 600; }
+.assoc tbody tr { cursor: pointer; }
+.assoc tbody tr.selected { background: rgba(34, 139, 230, 0.16); }
 
-table.assoc tbody tr { cursor: pointer; }
-table.assoc tbody tr:hover { background: #f5f8fc; }
-table.assoc tbody tr.selected { background: #eef5ff; }
-.strip-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; font-size: 12px; margin-bottom: 4px; }
-.strip-tools select { max-width: 260px; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .controls { position: static; max-height: none; }
+}

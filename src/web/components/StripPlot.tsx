@@ -1,3 +1,4 @@
+import { Group, Select, Text, Title } from "@mantine/core";
 import { useMemo } from "react";
 import { stripRows } from "../../shared/analysis";
 import type { BossResponse } from "../../shared/schema";
@@ -33,33 +34,34 @@ export function StripPlot({ r, axis, phases, kills, cds, abilities, spellIdx, ab
 
   return (
     <>
-      <h3>Per kill</h3>
-      <div className="strip-tools">
-        <label>
-          CD{" "}
-          <select value={spellIdx ?? ""} onChange={(e) => onSpell(Number(e.target.value))}>
-            {cds.map((c) => (
-              <option key={c.spellIdx} value={c.spellIdx}>
-                {c.name} ({c.spec.replace("-", " ")})
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Boss ability{" "}
-          <select value={abilityIdx ?? ""} onChange={(e) => onAbility(e.target.value === "" ? null : Number(e.target.value))}>
-            <option value="">(none)</option>
-            {abilities.map((a) => (
-              <option key={a.idx} value={a.idx}>
-                {a.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <span className="hint">
+      <Title order={3} size="h5">
+        Per kill
+      </Title>
+      <Group gap="md" align="flex-end" my={6}>
+        <Select
+          size="xs"
+          label="CD"
+          w={280}
+          value={spellIdx == null ? null : String(spellIdx)}
+          onChange={(v) => v != null && onSpell(Number(v))}
+          allowDeselect={false}
+          searchable
+          data={cds.map((c) => ({ value: String(c.spellIdx), label: `${c.name} (${c.spec.replace("-", " ")})` }))}
+        />
+        <Select
+          size="xs"
+          label="Boss ability"
+          w={240}
+          value={abilityIdx == null ? null : String(abilityIdx)}
+          onChange={(v) => onAbility(v == null ? null : Number(v))}
+          placeholder="(none)"
+          clearable
+          data={abilities.map((a) => ({ value: String(a.idx), label: a.name }))}
+        />
+        <Text size="xs" c="dimmed" pb={6}>
           Cast in {withCast} of {rows.length} kills · blue = cast, red = boss ability · click a guild to open the log
-        </span>
-      </div>
+        </Text>
+      </Group>
       <EChart
         option={option}
         height={stripHeight(rows.length)}

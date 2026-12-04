@@ -1,12 +1,14 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Alert, Button, Code, Group, Loader, Paper, SegmentedControl, Select, Stack, Text, Title } from "@mantine/core";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { buildCompFilter } from "../shared/compFilter";
 import type { HealerSpec, RankingMetric, ZonesResponse } from "../shared/schema";
 import type { TimeMode } from "../shared/timeAxis";
 import type { KillOrder } from "../shared/timeline";
 import { fetchBoss, fetchZones, type BossParams } from "./api";
-import { BossList } from "./components/BossList";
+import { BossBar } from "./components/BossBar";
 import { BossView } from "./components/BossView";
 import { CompositionPicker, type CompCounts } from "./components/CompositionPicker";
+import { IconTrash } from "./components/icons";
 import { defaultRaid, listRaids } from "./raids";
 import { bossKey, clearBoss, getBoss, getPref, putBoss, setPref, type StoredBoss } from "./store";
 
@@ -112,130 +114,182 @@ export function App() {
 
   const current = selected != null ? stored.get(selected) : undefined;
 
+  // The sticky sidebar sits right under the sticky top bar, whose height varies
+  const topbar = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = topbar.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => document.documentElement.style.setProperty("--topbar-h", `${el.offsetHeight}px`));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const raidData = useMemo(() => {
+    const item = (z: (typeof raids)[number]) => ({ value: String(z.id), label: z.name });
+    return [
+      { group: "Current", items: raids.filter((z) => !z.frozen).map(item) },
+      { group: "Older", items: raids.filter((z) => z.frozen).map(item) },
+    ].filter((g) => g.items.length);
+  }, [raids]);
+
   return (
     <div className="app">
-      <header className="top">
-        <h1>Healer CD heatmap</h1>
-        <p className="hint">Where healers use their cooldowns in the top kills of each boss · data from Warcraft Logs</p>
+      <header className="topbar" ref={topbar}>
+        <div className="brand">
+          <Title order={1} size="h3">
+            Healer CD heatmap
+          </Title>
+          <Text size="xs" c="dimmed">
+            Where healers use their cooldowns in the top kills of each boss · data from Warcraft Logs
+          </Text>
+        </div>
+        {zone && (
+          <BossBar
+            encounters={zone.encounters}
+            stored={stored}
+            loading={loading}
+            errors={errors}
+            selected={selected}
+            onLoad={load}
+            onSelect={setSelected}
+          />
+        )}
       </header>
 
-      {zonesError && <p className="error">Could not load raids: {zonesError}</p>}
-      {!zones && !zonesError && <p>Loading raids…</p>}
+      {zonesError && (
+        <Alert color="red" variant="light" m="md">
+          Could not load raids: {zonesError}
+        </Alert>
+      )}
+      {!zones && !zonesError && (
+        <Group p="md" gap="xs">
+          <Loader size="sm" /> <Text size="sm">Loading raids…</Text>
+        </Group>
+      )}
 
       {zones && (
         <div className="layout">
           <aside className="controls">
-            <label>
-              Raid
-              <select value={zoneId ?? ""} onChange={(e) => setZoneId(Number(e.target.value))}>
-                {raids.map((z) => (
-                  <option key={z.id} value={z.id}>
-                    {z.name}
-                    {z.frozen ? " (old)" : ""}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Difficulty
-              <select value={difficulty ?? ""} onChange={(e) => setDifficulty(Number(e.target.value))}>
-                {(zone?.difficulties ?? []).map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Ranking
-              <select value={metric} onChange={(e) => setMetric(e.target.value as RankingMetric)}>
-                <option value="speed">Speed</option>
-                <option value="execution">Execution</option>
-              </select>
-            </label>
-            <label>
-              Kills
-              <select value={top} onChange={(e) => setTop(Number(e.target.value))}>
-                {[10, 25, 50].map((n) => (
-                  <option key={n} value={n}>
-                    Top {n}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Order
-              <select value={order} onChange={(e) => setOrder(e.target.value as KillOrder)}>
-                <option value="rank">By ranking</option>
-                <option value="date">By date (oldest first)</option>
-              </select>
-            </label>
-            <label>
-              Time axis
-              <select value={timeMode} onChange={(e) => setTimeMode(e.target.value as TimeMode)}>
-                <option value="absolute">Since the pull</option>
-                <option value="percent">% of the fight</option>
-                <option value="phase">By phase</option>
-              </select>
-            </label>
-            <label>
-              Bin
-              <select value={binS} onChange={(e) => setBinS(Number(e.target.value))}>
-                {BINS.map((b) => (
-                  <option key={b} value={b}>
-                    {b} s
-                  </option>
-                ))}
-              </select>
-            </label>
-            <CompositionPicker
-              specs={healerSpecs}
-              counts={counts}
-              mode={mode}
-              onChange={setCounts}
-              onMode={setMode}
-              onSavePreset={() => {
-                const p = { counts, mode };
-                setPreset(p);
-                void setPref("preset", p);
-              }}
-              onLoadPreset={
-                preset
-                  ? () => {
-                      setCounts(preset.counts);
-                      setMode(preset.mode);
-                    }
-                  : null
-              }
-            />
-            <p className="hint">
-              Filter: <code>{comp || "(any)"}</code>
-            </p>
-            <button
-              type="button"
-              className="link"
-              onClick={() => {
-                void clearBoss();
-                setStored(new Map());
-                setSelected(null);
-              }}
-            >
-              Clear browser cache
-            </button>
+            <Stack gap="lg">
+              <Section title="Raid">
+                <Select
+                  data={raidData}
+                  value={zoneId == null ? null : String(zoneId)}
+                  onChange={(v) => v && setZoneId(Number(v))}
+                  searchable
+                  allowDeselect={false}
+                  maxDropdownHeight={360}
+                  comboboxProps={{ withinPortal: true }}
+                />
+                <SegmentedControl
+                  fullWidth
+                  size="xs"
+                  value={difficulty == null ? "" : String(difficulty)}
+                  onChange={(v) => setDifficulty(Number(v))}
+                  data={(zone?.difficulties ?? []).map((d) => ({ value: String(d.id), label: d.name }))}
+                />
+              </Section>
+
+              <Section title="Ranking">
+                <SegmentedControl
+                  fullWidth
+                  size="xs"
+                  value={metric}
+                  onChange={(v) => setMetric(v as RankingMetric)}
+                  data={[
+                    { value: "speed", label: "Speed" },
+                    { value: "execution", label: "Execution" },
+                  ]}
+                />
+                <SegmentedControl
+                  fullWidth
+                  size="xs"
+                  value={String(top)}
+                  onChange={(v) => setTop(Number(v))}
+                  data={[10, 25, 50].map((n) => ({ value: String(n), label: `Top ${n}` }))}
+                />
+              </Section>
+
+              <Section title="Healer composition">
+                <CompositionPicker
+                  specs={healerSpecs}
+                  counts={counts}
+                  mode={mode}
+                  onChange={setCounts}
+                  onMode={setMode}
+                  onSavePreset={() => {
+                    const p = { counts, mode };
+                    setPreset(p);
+                    void setPref("preset", p);
+                  }}
+                  onLoadPreset={
+                    preset
+                      ? () => {
+                          setCounts(preset.counts);
+                          setMode(preset.mode);
+                        }
+                      : null
+                  }
+                />
+                <Text size="xs" c="dimmed">
+                  WCL filter: <Code>{comp || "(any)"}</Code>
+                </Text>
+              </Section>
+
+              <Section title="View">
+                <Field label="Time axis">
+                  <SegmentedControl
+                    fullWidth
+                    size="xs"
+                    value={timeMode}
+                    onChange={(v) => setTimeMode(v as TimeMode)}
+                    data={[
+                      { value: "absolute", label: "Pull" },
+                      { value: "percent", label: "% fight" },
+                      { value: "phase", label: "Phase" },
+                    ]}
+                  />
+                </Field>
+                <Field label="Bin">
+                  <SegmentedControl
+                    fullWidth
+                    size="xs"
+                    value={String(binS)}
+                    onChange={(v) => setBinS(Number(v))}
+                    data={BINS.map((b) => ({ value: String(b), label: `${b} s` }))}
+                  />
+                </Field>
+                <Field label="Kill order">
+                  <SegmentedControl
+                    fullWidth
+                    size="xs"
+                    value={order}
+                    onChange={(v) => setOrder(v as KillOrder)}
+                    data={[
+                      { value: "rank", label: "Ranking" },
+                      { value: "date", label: "Date" },
+                    ]}
+                  />
+                </Field>
+              </Section>
+
+              <Button
+                variant="subtle"
+                color="red"
+                size="compact-sm"
+                leftSection={<IconTrash />}
+                onClick={() => {
+                  void clearBoss();
+                  setStored(new Map());
+                  setSelected(null);
+                }}
+              >
+                Clear browser cache
+              </Button>
+            </Stack>
           </aside>
 
           <main>
-            {zone && (
-              <BossList
-                encounters={zone.encounters}
-                stored={stored}
-                loading={loading}
-                errors={errors}
-                selected={selected}
-                onLoad={load}
-                onSelect={setSelected}
-              />
-            )}
             {current ? (
               <BossView
                 key={current.key}
@@ -247,11 +301,37 @@ export function App() {
                 onIncludeMode={mode === "exact" ? () => setMode("include") : null}
               />
             ) : (
-              <p className="hint empty">Press “Load” on a boss to download its top kills with this composition.</p>
+              <Paper className="empty" p="xl" withBorder>
+                <Text c="dimmed" ta="center">
+                  Pick a boss in the bar above to download its top kills with this composition.
+                </Text>
+              </Paper>
             )}
           </main>
         </div>
       )}
     </div>
+  );
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <Stack gap={8}>
+      <Text size="xs" fw={700} tt="uppercase" c="dimmed" lts={0.6}>
+        {title}
+      </Text>
+      {children}
+    </Stack>
+  );
+}
+
+function Field({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <Stack gap={4}>
+      <Text size="xs" c="dimmed">
+        {label}
+      </Text>
+      {children}
+    </Stack>
   );
 }
