@@ -1,12 +1,12 @@
 /**
- * Lecturas/escrituras en D1. De momento: game_meta (zonas, clases/specs).
+ * D1 reads/writes. For now: game_meta (zones, classes/specs).
  */
 export interface MetaRow<T> {
   value: T;
   fetchedAt: number; // epoch ms
 }
 
-/** Pura: ¿sigue vigente un dato guardado en `fetchedAt`? */
+/** Pure: is a value stored at `fetchedAt` still fresh? */
 export function isFresh(fetchedAt: number, ttlMs: number, now: number): boolean {
   return now - fetchedAt < ttlMs;
 }

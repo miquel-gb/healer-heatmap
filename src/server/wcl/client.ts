@@ -1,8 +1,8 @@
 /**
- * Único punto de salida hacia la API GraphQL de Warcraft Logs.
- * - Obtiene/cachea el token (auth.ts).
- * - Inyecta rateLimitData en cada consulta y actualiza el Budget.
- * - Rechaza la consulta si los puntos están por debajo de la reserva.
+ * Single gateway to the Warcraft Logs GraphQL API.
+ * - Gets/caches the token (auth.ts).
+ * - Injects rateLimitData into every query and updates the Budget.
+ * - Rejects the query if points are below the reserve.
  */
 import { Budget, type BudgetSnapshot, type RateLimitData } from "../budget";
 import { getAccessToken, type WclCredentials } from "./auth";
@@ -68,7 +68,7 @@ export class WclClient {
       const msg = body.errors.map((e) => e.message ?? "?").join("; ");
       throw new WclGraphQLError(`WCL GraphQL: ${msg}`, body.errors);
     }
-    if (!body.data) throw new WclGraphQLError("WCL: respuesta sin data");
+    if (!body.data) throw new WclGraphQLError("WCL: response without data");
     const { rateLimitData: _omit, ...data } = body.data;
     return { data: data as T, rateLimit };
   }

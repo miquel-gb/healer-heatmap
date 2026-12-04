@@ -1,12 +1,12 @@
 /**
- * Control de puntos de WCL a partir de rateLimitData.
- * Cada respuesta del cliente actualiza el estado; antes de lanzar una consulta
- * se comprueba que queden puntos por encima de la reserva.
+ * WCL points budget, driven by rateLimitData.
+ * Every client response updates the state; before sending a query we check
+ * that enough points remain above the reserve.
  */
 export interface RateLimitData {
   limitPerHour: number;
   pointsSpentThisHour: number;
-  pointsResetIn: number; // segundos
+  pointsResetIn: number; // seconds
 }
 
 export interface BudgetSnapshot extends RateLimitData {
@@ -17,8 +17,8 @@ export interface BudgetSnapshot extends RateLimitData {
 export class BudgetExhaustedError extends Error {
   constructor(readonly snapshot: BudgetSnapshot, readonly reserve: number) {
     super(
-      `Quedan ${snapshot.pointsLeft.toFixed(1)} puntos (reserva ${reserve}); ` +
-        `se reinician en ${snapshot.pointsResetIn}s`,
+      `${snapshot.pointsLeft.toFixed(1)} points left (reserve ${reserve}); ` +
+        `reset in ${snapshot.pointsResetIn}s`,
     );
     this.name = "BudgetExhaustedError";
   }
@@ -28,7 +28,7 @@ export class Budget {
   private last: BudgetSnapshot | null = null;
 
   constructor(
-    /** Puntos que no se gastan nunca (margen para otras peticiones). */
+    /** Points that are never spent (headroom for other requests). */
     readonly reserve = 50,
     private readonly now: () => number = Date.now,
   ) {}
@@ -42,7 +42,7 @@ export class Budget {
     return this.last;
   }
 
-  /** Último estado conocido, descontando el reinicio horario si ya pasó. */
+  /** Last known state, accounting for the hourly reset if it already happened. */
   snapshot(): BudgetSnapshot | null {
     if (!this.last) return null;
     const elapsedS = (this.now() - this.last.observedAt) / 1000;
@@ -57,7 +57,7 @@ export class Budget {
     return { ...this.last, pointsResetIn: Math.max(0, Math.round(this.last.pointsResetIn - elapsedS)) };
   }
 
-  /** ¿Se puede gastar `cost` puntos sin bajar de la reserva? Sin datos aún: sí. */
+  /** Can `cost` points be spent without dropping below the reserve? No data yet: yes. */
   canSpend(cost = 0): boolean {
     const s = this.snapshot();
     if (!s) return true;

@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import { Budget, BudgetExhaustedError } from "../../src/server/budget";
 
 describe("Budget", () => {
-  it("sin datos permite gastar", () => {
+  it("allows spending when there is no data yet", () => {
     expect(new Budget(50).canSpend(100)).toBe(true);
   });
-  it("calcula puntos restantes y respeta la reserva", () => {
+  it("computes points left and respects the reserve", () => {
     let now = 0;
     const b = new Budget(50, () => now);
     const s = b.update({ limitPerHour: 3600, pointsSpentThisHour: 3500, pointsResetIn: 600 });
@@ -16,7 +16,7 @@ describe("Budget", () => {
     now = 300_000;
     expect(b.snapshot()!.pointsResetIn).toBe(300);
   });
-  it("tras el reinicio horario vuelve al límite completo", () => {
+  it("returns to the full limit after the hourly reset", () => {
     let now = 0;
     const b = new Budget(50, () => now);
     b.update({ limitPerHour: 3600, pointsSpentThisHour: 3600, pointsResetIn: 10 });

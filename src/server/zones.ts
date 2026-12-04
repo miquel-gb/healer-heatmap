@@ -1,5 +1,5 @@
 /**
- * Zonas (raids/bosses/dificultades) y clases/specs, con caché en D1.
+ * Zones (raids/bosses/difficulties) and classes/specs, cached in D1.
  */
 import type { Expansion, GameClass, ZonesResponse } from "../shared/schema";
 import { getGameMeta, isFresh, putGameMeta } from "./cache";
@@ -10,7 +10,7 @@ import { WclClassesData, WclZonesData } from "./wcl/schemas";
 export const ZONES_KEY = "zones";
 export const CLASSES_KEY = "classes";
 
-/** Pura: respuesta cruda de WCL → modelo propio (más reciente primero). */
+/** Pure: raw WCL response → our model (newest first). */
 export function normalizeZones(raw: unknown): Expansion[] {
   const data = WclZonesData.parse(raw);
   return data.worldData.expansions
@@ -30,7 +30,7 @@ export function normalizeZones(raw: unknown): Expansion[] {
     .sort((a, b) => b.id - a.id);
 }
 
-/** Pura: respuesta cruda de WCL → clases/specs. */
+/** Pure: raw WCL response → classes/specs. */
 export function normalizeClasses(raw: unknown): GameClass[] {
   return WclClassesData.parse(raw)
     .gameData.classes.map((c) => ({
@@ -73,10 +73,10 @@ export async function getZones(
     ]);
     return build(expansions, gameClasses, fetchedAt, "wcl", opts.ttlHours);
   } catch (err) {
-    // Si hay algo guardado aunque esté caducado, mejor servirlo con aviso
+    // If something is stored, even if expired, serve it with a warning
     if (zones && classes) {
       const msg = err instanceof Error ? err.message : String(err);
-      return build(zones.value, classes.value, Math.min(zones.fetchedAt, classes.fetchedAt), "stale-cache", opts.ttlHours, `No se pudo refrescar desde WCL: ${msg}`);
+      return build(zones.value, classes.value, Math.min(zones.fetchedAt, classes.fetchedAt), "stale-cache", opts.ttlHours, `Could not refresh from WCL: ${msg}`);
     }
     throw err;
   }

@@ -1,4 +1,4 @@
-/** D1 mínimo en memoria: solo cubre las sentencias de game_meta que usa cache.ts. */
+/** Minimal in-memory D1: only covers the game_meta statements used by cache.ts. */
 export function fakeD1() {
   const meta = new Map<string, { json: string; fetched_at: number }>();
   const db = {
@@ -11,11 +11,11 @@ export function fakeD1() {
           return stmt;
         },
         async first<T>() {
-          if (!sql.startsWith("SELECT json, fetched_at FROM game_meta")) throw new Error(`SQL no soportado: ${sql}`);
+          if (!sql.startsWith("SELECT json, fetched_at FROM game_meta")) throw new Error(`Unsupported SQL: ${sql}`);
           return (meta.get(String(args[0])) ?? null) as T | null;
         },
         async run() {
-          if (!sql.startsWith("INSERT INTO game_meta")) throw new Error(`SQL no soportado: ${sql}`);
+          if (!sql.startsWith("INSERT INTO game_meta")) throw new Error(`Unsupported SQL: ${sql}`);
           meta.set(String(args[0]), { json: String(args[1]), fetched_at: Number(args[2]) });
           return { success: true };
         },

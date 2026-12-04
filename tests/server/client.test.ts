@@ -20,7 +20,7 @@ function fakeFetch(apiBodies: unknown[]) {
 beforeEach(() => _resetTokenCache());
 
 describe("WclClient", () => {
-  it("pide token una vez, inyecta rateLimitData y actualiza el budget", async () => {
+  it("requests the token once, injects rateLimitData and updates the budget", async () => {
     const rl = { limitPerHour: 3600, pointsSpentThisHour: 10, pointsResetIn: 100 };
     const { fn, calls } = fakeFetch([{ data: { a: 1, rateLimitData: rl } }, { data: { a: 2, rateLimitData: rl } }]);
     const c = new WclClient(creds, { fetchImpl: fn });
@@ -36,12 +36,12 @@ describe("WclClient", () => {
     expect(JSON.parse(String(apiCall.init?.body)).query).toContain("rateLimitData");
   });
 
-  it("lanza con errores GraphQL", async () => {
+  it("throws on GraphQL errors", async () => {
     const { fn } = fakeFetch([{ data: null, errors: [{ message: "boom" }] }]);
     await expect(new WclClient(creds, { fetchImpl: fn }).query("query Q { a }")).rejects.toThrow(WclGraphQLError);
   });
 
-  it("no llama a la API si no quedan puntos", async () => {
+  it("does not call the API when no points are left", async () => {
     const rl = { limitPerHour: 100, pointsSpentThisHour: 99, pointsResetIn: 1000 };
     const { fn, calls } = fakeFetch([{ data: { a: 1, rateLimitData: rl } }]);
     const c = new WclClient(creds, { fetchImpl: fn });

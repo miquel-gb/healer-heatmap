@@ -9,7 +9,7 @@ const commands: Record<string, (args: string[]) => Promise<void>> = {
 const [cmd, ...args] = process.argv.slice(2);
 const fn = cmd ? commands[cmd] : undefined;
 if (!fn) {
-  console.error(`Uso: pnpm tools <${Object.keys(commands).join(" | ")}>`);
+  console.error(`Usage: pnpm tools <${Object.keys(commands).join(" | ")}>`);
   process.exitCode = 1;
 } else {
   fn(args).catch((err: unknown) => {

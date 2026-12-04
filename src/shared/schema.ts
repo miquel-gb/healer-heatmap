@@ -1,5 +1,5 @@
 /**
- * Contratos de la API propia (/api/*). Los importan las funciones y la web.
+ * Contracts of our own API (/api/*). Imported by both the functions and the web app.
  */
 import { z } from "zod";
 
@@ -16,12 +16,12 @@ export const Expansion = z.object({ id: z.number().int(), name: z.string(), zone
 export const Spec = z.object({ id: z.number().int(), name: z.string(), slug: z.string() });
 export const GameClass = z.object({ id: z.number().int(), name: z.string(), slug: z.string(), specs: z.array(Spec) });
 
-/** Respuesta de GET /api/zones */
+/** GET /api/zones response */
 export const ZonesResponse = z.object({
-  expansions: z.array(Expansion), // más reciente primero
+  expansions: z.array(Expansion), // newest first
   classes: z.array(GameClass),
   meta: z.object({
-    fetchedAt: z.string(), // ISO: cuándo se pidió a WCL
+    fetchedAt: z.string(), // ISO: when it was fetched from WCL
     source: z.enum(["cache", "wcl", "stale-cache"]),
     ttlHours: z.number(),
     warning: z.string().optional(),

@@ -14,8 +14,8 @@ function fakeClient(impl?: () => Promise<unknown>) {
   return { client: { query } as unknown as WclClient, query };
 }
 
-describe("normalizeZones / normalizeClasses (fixtures reales)", () => {
-  it("parsea zonas, más reciente primero, con raids, bosses y dificultades", () => {
+describe("normalizeZones / normalizeClasses (real fixtures)", () => {
+  it("parses zones, newest first, with raids, bosses and difficulties", () => {
     const exps = normalizeZones(zonesFixture);
     expect(exps.length).toBeGreaterThan(0);
     expect(exps.map((e) => e.id)).toEqual([...exps.map((e) => e.id)].sort((a, b) => b - a));
@@ -25,7 +25,7 @@ describe("normalizeZones / normalizeClasses (fixtures reales)", () => {
     expect(raid?.difficulties.map((d) => d.name)).toEqual(expect.arrayContaining(["Mythic", "Heroic"]));
   });
 
-  it("clases/specs contienen los IDs de los ejemplos reales del filtro (SPEC §3)", () => {
+  it("classes/specs contain the IDs from the real filter examples (SPEC §3)", () => {
     const cls = normalizeClasses(classesFixture);
     const id = (cls_: string, spec: string) => {
       const c = cls.find((x) => x.slug === cls_)!;
@@ -37,7 +37,7 @@ describe("normalizeZones / normalizeClasses (fixtures reales)", () => {
     expect(id("Evoker", "Preservation")).toEqual([13, 2]);
   });
 
-  it("tolera listas nulas", () => {
+  it("tolerates null lists", () => {
     const exps = normalizeZones({
       worldData: { expansions: [{ id: 1, name: "X", zones: [{ id: 2, name: "Z", frozen: null, difficulties: null, encounters: null }] }] },
     });
@@ -46,14 +46,14 @@ describe("normalizeZones / normalizeClasses (fixtures reales)", () => {
 });
 
 describe("isFresh", () => {
-  it("respeta el TTL", () => {
+  it("respects the TTL", () => {
     expect(isFresh(0, 24 * H, 24 * H - 1)).toBe(true);
     expect(isFresh(0, 24 * H, 24 * H)).toBe(false);
   });
 });
 
-describe("getZones (caché D1)", () => {
-  it("primera llamada pide a WCL y guarda; la segunda sale de D1 sin gastar puntos", async () => {
+describe("getZones (D1 cache)", () => {
+  it("first call fetches from WCL and stores; the second comes from D1 without spending points", async () => {
     const db = fakeD1();
     const { client, query } = fakeClient();
     let now = 1_000;
@@ -68,7 +68,7 @@ describe("getZones (caché D1)", () => {
     expect(query).toHaveBeenCalledTimes(1);
   });
 
-  it("al caducar vuelve a pedir", async () => {
+  it("fetches again once expired", async () => {
     const db = fakeD1();
     const { client, query } = fakeClient();
     let now = 0;
@@ -79,7 +79,7 @@ describe("getZones (caché D1)", () => {
     expect(query).toHaveBeenCalledTimes(2);
   });
 
-  it("si WCL falla sirve la caché caducada con aviso; sin caché propaga el error", async () => {
+  it("serves the expired cache with a warning if WCL fails; without cache it rethrows", async () => {
     const db = fakeD1();
     let now = 0;
     await getZones(db, () => fakeClient().client, { ttlHours: 24, now: () => now });

@@ -8,7 +8,7 @@ export interface Env {
   GAME_META_TTL_HOURS?: string;
 }
 
-// Un cliente (y su Budget) por isolate, para recordar rateLimitData entre peticiones
+// One client (and its Budget) per isolate, so rateLimitData is remembered across requests
 let shared: { key: string; client: WclClient } | null = null;
 
 export function wclClient(env: Env): WclClient {

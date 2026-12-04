@@ -1,10 +1,10 @@
 /**
- * Consultas GraphQL de WCL (SPEC.md §3). Se guardan como strings TS para que
- * el bundler de Pages Functions y tsx las carguen sin loaders extra.
- * El cliente añade rateLimitData automáticamente.
+ * WCL GraphQL queries (SPEC.md §3). Stored as TS strings so that the
+ * Pages Functions bundler and tsx load them without extra loaders.
+ * The client adds rateLimitData automatically.
  */
 
-/** a) Raids, bosses y dificultades. */
+/** a) Raids, bosses and difficulties. */
 export const ZONES_QUERY = /* GraphQL */ `
 query Zones {
   worldData {
@@ -22,7 +22,7 @@ query Zones {
   }
 }`;
 
-/** Clases y specs (IDs que usa el filtro de composición). */
+/** Classes and specs (IDs used by the composition filter). */
 export const CLASSES_QUERY = /* GraphQL */ `
 query Classes {
   gameData {
@@ -30,13 +30,13 @@ query Classes {
   }
 }`;
 
-/** Valores del enum de métricas de fightRankings (introspección). */
+/** fightRankings metric enum values (introspection). */
 export const FIGHT_METRIC_ENUM_QUERY = /* GraphQL */ `
 query FightMetricEnum {
   __type(name: "FightRankingMetricType") { name enumValues { name description } }
 }`;
 
-/** b) Top kills de un boss, filtrados por composición. */
+/** b) Top kills of a boss, filtered by composition. */
 export const RANKINGS_QUERY = /* GraphQL */ `
 query Rankings($enc: Int!, $diff: Int!, $metric: FightRankingMetricType!, $page: Int!, $filter: String) {
   worldData { encounter(id: $enc) {
@@ -45,7 +45,7 @@ query Rankings($enc: Int!, $diff: Int!, $metric: FightRankingMetricType!, $page:
   } }
 }`;
 
-/** c) Detalle del combate + composición. */
+/** c) Fight details + composition. */
 export const FIGHT_QUERY = /* GraphQL */ `
 query Fight($code: String!, $fid: Int!) {
   reportData { report(code: $code) {
@@ -59,7 +59,7 @@ query Fight($code: String!, $fid: Int!) {
   } }
 }`;
 
-/** d) Casts de CDs de los healers (filtrados por ability.id). */
+/** d) Healer cooldown casts (filtered by ability.id). */
 export const CASTS_QUERY = /* GraphQL */ `
 query Casts($code: String!, $fid: Int!, $start: Float!, $end: Float!, $filter: String!) {
   reportData { report(code: $code) {
@@ -71,7 +71,7 @@ query Casts($code: String!, $fid: Int!, $start: Float!, $end: Float!, $filter: S
   } }
 }`;
 
-/** f) Habilidades del boss (lado enemigo). */
+/** f) Boss abilities (enemy side). */
 export const BOSS_CASTS_QUERY = /* GraphQL */ `
 query BossCasts($code: String!, $fid: Int!, $start: Float!, $end: Float!, $filter: String) {
   reportData { report(code: $code) {
@@ -84,7 +84,7 @@ query BossCasts($code: String!, $fid: Int!, $start: Float!, $end: Float!, $filte
   } }
 }`;
 
-/** Daño recibido por habilidad (candidatas para la timeline del boss). */
+/** Damage taken by ability (candidates for the boss timeline). */
 export const DAMAGE_TAKEN_TABLE_QUERY = /* GraphQL */ `
 query DamageTaken($code: String!, $fid: Int!) {
   reportData { report(code: $code) {
@@ -92,10 +92,10 @@ query DamageTaken($code: String!, $fid: Int!) {
   } }
 }`;
 
-/** Consulta mínima: solo rateLimitData (lo añade el cliente). */
+/** Minimal query: only rateLimitData (added by the client). */
 export const RATE_LIMIT_ONLY_QUERY = /* GraphQL */ `query RateLimit { __typename }`;
 
-/** Zonas + clases en una sola petición (lo que usa /api/zones). */
+/** Zones + classes in a single request (used by /api/zones). */
 export const ZONES_AND_CLASSES_QUERY = /* GraphQL */ `
 query ZonesAndClasses {
   worldData {

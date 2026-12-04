@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-/** Lee .dev.vars (formato KEY=VALUE) sin imprimir nada. Las variables de entorno ganan. */
+/** Reads .dev.vars (KEY=VALUE format) without printing anything. Environment variables win. */
 export function loadDevVars(path = resolve(process.cwd(), ".dev.vars")): Record<string, string> {
   const out: Record<string, string> = {};
   if (existsSync(path)) {
@@ -20,6 +20,6 @@ export function loadDevVars(path = resolve(process.cwd(), ".dev.vars")): Record<
 }
 
 export function mask(value: string | undefined): string {
-  if (!value) return "(vacío)";
+  if (!value) return "(empty)";
   return value.length <= 6 ? "***" : `${value.slice(0, 4)}…(${value.length} chars)`;
 }

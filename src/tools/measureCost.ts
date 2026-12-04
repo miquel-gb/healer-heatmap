@@ -1,10 +1,10 @@
 /**
  * pnpm tools measure-cost [--encounter N --difficulty N] [--no-save]
- * Sin argumentos: primer boss de la raid más reciente no congelada (ni PTR/Beta) en Mítico.
+ * Without arguments: first boss of the newest non-frozen raid (not PTR/Beta) on Mythic.
  *
- * Mide los puntos de cada tipo de consulta con el método "sonda":
- *   sonda → consulta → sonda; coste = Δ(pointsSpentThisHour) − coste de una sonda.
- * Guarda cada respuesta real en tests/fixtures (salvo --no-save).
+ * Measures the points of each query type using a "probe":
+ *   probe → query → probe; cost = Δ(pointsSpentThisHour) − cost of one probe.
+ * Saves every real response to tests/fixtures (unless --no-save).
  */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -38,7 +38,7 @@ function argValue(args: string[], name: string): number | undefined {
 
 async function spent(client: WclClient): Promise<number> {
   const { rateLimit } = await client.query(RATE_LIMIT_ONLY_QUERY);
-  if (!rateLimit) throw new Error("Sin rateLimitData");
+  if (!rateLimit) throw new Error("No rateLimitData");
   return rateLimit.pointsSpentThisHour;
 }
 
@@ -49,23 +49,23 @@ export async function measureCost(args: string[]): Promise<void> {
   const client = clientFromEnv(loadDevVars());
   const rows: Row[] = [];
 
-  // Coste de la sonda: dos sondas seguidas
+  // Probe cost: two probes in a row
   const p0 = await spent(client);
   const p1 = await spent(client);
   const probe = p1 - p0;
-  rows.push({ step: "sonda (solo rateLimitData)", points: round(probe), note: "se descuenta de cada medida" });
+  rows.push({ step: "probe (rateLimitData only)", points: round(probe), note: "subtracted from each measurement" });
 
   async function measure<T>(step: string, query: string, vars: Record<string, unknown>, fixture?: string): Promise<T> {
     const before = await spent(client);
     const { data } = await client.query<T>(query, vars);
     const after = await spent(client);
     const cost = after - before - probe;
-    rows.push({ step, points: cost < 0 ? "?" : round(cost), note: cost < 0 ? "reinicio horario a mitad" : "" });
+    rows.push({ step, points: cost < 0 ? "?" : round(cost), note: cost < 0 ? "hourly reset in between" : "" });
     if (save && fixture) saveFixture(fixture, data);
     return data;
   }
 
-  // a) Zonas y metadatos
+  // a) Zones and metadata
   type ZonesData = {
     worldData: {
       expansions: Array<{
@@ -81,18 +81,18 @@ export async function measureCost(args: string[]): Promise<void> {
       }>;
     };
   };
-  const zones = await measure<ZonesData>("zonas (worldData.expansions)", ZONES_QUERY, {}, "zones");
+  const zones = await measure<ZonesData>("zones (worldData.expansions)", ZONES_QUERY, {}, "zones");
   type ClassesData = {
     gameData: { classes: Array<{ id: number; name: string; slug: string; specs: Array<{ id: number; name: string; slug: string }> }> };
   };
-  const classes = await measure<ClassesData>("clases/specs (gameData.classes)", CLASSES_QUERY, {}, "classes");
+  const classes = await measure<ClassesData>("classes/specs (gameData.classes)", CLASSES_QUERY, {}, "classes");
   type EnumData = { __type: { enumValues: Array<{ name: string }> } | null };
-  const metricEnum = await measure<EnumData>("introspección FightRankingMetricType", FIGHT_METRIC_ENUM_QUERY, {}, "fight-ranking-metric-enum");
+  const metricEnum = await measure<EnumData>("FightRankingMetricType introspection", FIGHT_METRIC_ENUM_QUERY, {}, "fight-ranking-metric-enum");
   const metrics = metricEnum.__type?.enumValues.map((v) => v.name) ?? [];
   const speed = metrics.find((m) => m.toLowerCase() === "speed");
-  if (!speed) throw new Error(`No hay métrica "speed" en el enum: ${metrics.join(", ")}`);
+  if (!speed) throw new Error(`No "speed" metric in the enum: ${metrics.join(", ")}`);
 
-  // Elegir boss: argumentos o la raid más reciente con Mythic
+  // Pick a boss: arguments, or the newest raid with Mythic
   let encounterId = argValue(args, "--encounter");
   let difficulty = argValue(args, "--difficulty");
   let encounterLabel = String(encounterId ?? "");
@@ -108,18 +108,18 @@ export async function measureCost(args: string[]): Promise<void> {
       )
       .sort((a, b) => b.id - a.id);
     const raid = raids[0];
-    if (!raid) throw new Error("No se encontró ninguna raid");
+    if (!raid) throw new Error("No raid found");
     const enc = raid.encounters![0]!;
     encounterId ??= enc.id;
     difficulty ??= raid.difficulties!.find((d) => d.name === "Mythic")!.id;
     encounterLabel = `${raid.name} › ${enc.name}`;
   }
-  console.log(`Boss de prueba: ${encounterLabel} (encounter ${encounterId}, difficulty ${difficulty}, metric ${speed})`);
+  console.log(`Test boss: ${encounterLabel} (encounter ${encounterId}, difficulty ${difficulty}, metric ${speed})`);
 
-  // b) Rankings: sin filtro y con un filtro de composición construido desde gameData
+  // b) Rankings: without filter and with a composition filter built from gameData
   type RankingsData = { worldData: { encounter: { name: string; fightRankings: unknown } | null } };
   const rk = await measure<RankingsData>(
-    "ranking página 1 sin filtro",
+    "ranking page 1, no filter",
     RANKINGS_QUERY,
     { enc: encounterId, diff: difficulty, metric: speed, page: 1 },
     "rankings-speed-nofilter",
@@ -129,7 +129,7 @@ export async function measureCost(args: string[]): Promise<void> {
   if (paladin && holy) {
     const filter = `${paladin.id}.${holy.id}.-1`;
     await measure(
-      `ranking página 1 con filtro ${filter}`,
+      `ranking page 1, filter ${filter}`,
       RANKINGS_QUERY,
       { enc: encounterId, diff: difficulty, metric: speed, page: 1, filter },
       "rankings-speed-holypaladin",
@@ -139,48 +139,48 @@ export async function measureCost(args: string[]): Promise<void> {
   const fr = rk.worldData.encounter?.fightRankings as { error?: string } | undefined;
   const first = extractFirstKill(fr);
   if (!first) {
-    rows.push({ step: "detalle/casts/boss", points: "-", note: fr?.error ? `WCL: ${fr.error}` : "ranking vacío" });
+    rows.push({ step: "fight/casts/boss", points: "-", note: fr?.error ? `WCL: ${fr.error}` : "empty ranking" });
     return printRows(rows, client);
   }
-  console.log(`Kill de prueba: report ${first.code} fight ${first.fightID}`);
+  console.log(`Test kill: report ${first.code} fight ${first.fightID}`);
 
-  // c) Detalle del combate
+  // c) Fight details
   type FightData = {
     reportData: { report: { fights: Array<{ startTime: number; endTime: number }> } | null };
   };
   const fight = await measure<FightData>(
-    "detalle del combate (fights+phases+playerDetails+actors)",
+    "fight details (fights+phases+playerDetails+actors)",
     FIGHT_QUERY,
     { code: first.code, fid: first.fightID },
     "fight",
   );
   const f = fight.reportData.report?.fights[0];
-  if (!f) throw new Error("El report no devolvió el combate");
+  if (!f) throw new Error("The report did not return the fight");
 
-  // d) Casts de CDs (catálogo borrador)
+  // d) Cooldown casts (draft catalog)
   const catalog = parseYaml(readFileSync(resolve(process.cwd(), "config/cds.yaml"), "utf8")) as Record<string, Array<{ id: number }>>;
   const ids = Object.values(catalog).flat().map((s) => s.id);
   const castFilter = `ability.id IN (${ids.join(", ")})`;
   await measure(
-    `casts de CDs (${ids.length} hechizos)`,
+    `cooldown casts (${ids.length} spells)`,
     CASTS_QUERY,
     { code: first.code, fid: first.fightID, start: f.startTime, end: f.endTime, filter: castFilter },
     "casts-cds",
   );
 
-  // f) Eventos del boss, sin filtro (peor caso hasta tener el catálogo del boss)
+  // f) Boss events, unfiltered (worst case until the boss catalog exists)
   await measure(
-    "casts enemigos sin filtro + masterData.abilities",
+    "enemy casts, unfiltered + masterData.abilities",
     BOSS_CASTS_QUERY,
     { code: first.code, fid: first.fightID, start: f.startTime, end: f.endTime },
     "boss-casts",
   );
-  await measure("tabla DamageTaken", DAMAGE_TAKEN_TABLE_QUERY, { code: first.code, fid: first.fightID }, "damage-taken");
+  await measure("DamageTaken table", DAMAGE_TAKEN_TABLE_QUERY, { code: first.code, fid: first.fightID }, "damage-taken");
 
   printRows(rows, client);
 }
 
-/** Extrae report code + fightID de la primera entrada de fightRankings (JSON sin tipar). */
+/** Extracts report code + fightID from the first fightRankings entry (untyped JSON). */
 export function extractFirstKill(fr: unknown): { code: string; fightID: number } | null {
   const list = (fr as { rankings?: unknown[] } | null)?.rankings;
   const r = list?.[0] as { report?: { code?: unknown; fightID?: unknown } } | undefined;
@@ -192,7 +192,7 @@ export function extractFirstKill(fr: unknown): { code: string; fightID: number }
 
 function printRows(rows: Row[], client: WclClient): void {
   console.log("");
-  console.table(rows.map((r) => ({ consulta: r.step, puntos: r.points, nota: r.note })));
+  console.table(rows.map((r) => ({ query: r.step, points: r.points, note: r.note })));
   const s = client.budget.snapshot();
-  if (s) console.log(`Puntos gastados esta hora: ${round(s.pointsSpentThisHour)}/${s.limitPerHour} · reinicio en ${s.pointsResetIn}s`);
+  if (s) console.log(`Points spent this hour: ${round(s.pointsSpentThisHour)}/${s.limitPerHour} · reset in ${s.pointsResetIn}s`);
 }

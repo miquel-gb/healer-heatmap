@@ -1,7 +1,7 @@
 /**
- * Esquemas zod de respuestas crudas de WCL, modelados a partir de
- * tests/fixtures/zones.json y tests/fixtures/classes.json.
- * Permisivos: listas nulas se tratan como vacías y las claves extra se ignoran.
+ * zod schemas for raw WCL responses, modelled from
+ * tests/fixtures/zones.json and tests/fixtures/classes.json.
+ * Lenient: null lists are treated as empty and extra keys are ignored.
  */
 import { z } from "zod";
 
