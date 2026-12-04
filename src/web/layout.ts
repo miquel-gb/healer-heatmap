@@ -3,21 +3,24 @@ export const BLOCKS = {
   timeline: "Timeline & heatmap",
   kills: "Kills table",
   assoc: "CD ↔ boss mechanic",
-  plan: "CD plan (MRT note)",
   strip: "Per kill",
+  plan: "CD plan (MRT note)",
 } as const;
 
+/** Blocks that start hidden (the MRT note is usually written by hand: the draft is opt-in). */
+const HIDDEN_BY_DEFAULT: ReadonlySet<string> = new Set(["plan"]);
+
 /** Prefs key; bump it when the default order changes so saved layouts start from the new default. */
-export const LAYOUT_PREF = "layout.v2";
+export const LAYOUT_PREF = "layout.v3";
 
 export type BlockId = keyof typeof BLOCKS;
 export type Layout = Array<{ id: BlockId; visible: boolean }>;
 
-export const DEFAULT_LAYOUT: Layout = (Object.keys(BLOCKS) as BlockId[]).map((id) => ({ id, visible: true }));
+export const DEFAULT_LAYOUT: Layout = (Object.keys(BLOCKS) as BlockId[]).map((id) => ({ id, visible: !HIDDEN_BY_DEFAULT.has(id) }));
 
 /**
  * A saved layout, cleaned: unknown or repeated blocks dropped; blocks added
- * since it was saved go in visible, right after the block they follow by default.
+ * since it was saved go right after the block they follow by default, with their default visibility.
  */
 export function normalizeLayout(saved: unknown): Layout {
   const out: Layout = [];
