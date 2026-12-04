@@ -99,7 +99,7 @@ describe("linked selection and guides", () => {
     expect(trackAt(x, { componentType: "series", seriesName: "boss", value: [11_000, nova] })).toBe(nova);
     expect(trackAt(x, { componentType: "yAxis", yAxisIndex: 1, value: "Nova" })).toBe(nova);
     expect(trackAt(x, { componentType: "yAxis", yAxisIndex: 2, value: "Nova" })).toBeNull();
-    expect(guidesPatch(x, nova).series[0]!.data).toEqual(x.tracks[nova]!.uses.map((u) => [u.median]));
+    expect(guidesPatch(x, nova).series[0]!.data).toEqual(x.tracks[nova]!.uses.map((u) => [u.median, nova]));
     expect(guidesPatch(x, null).series[0]!.data).toEqual([]);
   });
 });

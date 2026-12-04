@@ -8,6 +8,7 @@
 import { damagePeaks, fmtDps, type DamageBin } from "../shared/damage";
 import type { BossResponse } from "../shared/schema";
 import { abilityIconUrl, classIconUrl } from "./iconUrls";
+import { abilityColor, alpha, heatColor, specColor } from "./specColors";
 import {
   fmtTime,
   killUrl,
@@ -28,14 +29,12 @@ const CLASS_ICON = 16;
 const ICON = 18;
 const PHASE_H = 26;
 const ROW_H = 20;
-const ABILITY_H = 20;
+const ABILITY_H = 26;
 const DAMAGE_H = 64;
 const GAP = 14;
 const TOP = 54;
 const BOTTOM = 56;
 
-/** Sequential single-hue scale (light → dark blue), readable with colour-vision deficiencies. */
-export const HEAT_COLORS = ["#1e3b5e", "#21548a", "#2f7bc0", "#5aa9f0", "#c3e3ff"];
 
 /** Dark palette shared by the charts (matches the Mantine dark theme). */
 export const C = {
@@ -51,7 +50,6 @@ export const C = {
   phaseB: "#25472f",
   intermission: "#4a3519",
   phaseText: "#e3e6ea",
-  classBar: "rgba(116,192,252,0.55)",
   bg: "#1a1b1e",
 };
 
@@ -168,8 +166,9 @@ export function buildChartOption(x: ChartInput): Record<string, unknown> {
     const url = abilityIconUrl(r.spells[row.spellIdx]?.icon);
     if (url) spellRich[`s${i}`] = { backgroundColor: { image: url }, width: ICON, height: ICON, borderRadius: 3 };
   });
-  const bossRich: Record<string, object> = { t: { color: C.boss, padding: [0, 0, 0, 6] } };
+  const bossRich: Record<string, object> = {};
   tracks.forEach((t, i) => {
+    bossRich[`t${i}`] = { color: abilityColor(i), padding: [0, 0, 0, 6] };
     const url = abilityIconUrl(r.bossAbilities[t.abilityIdx]?.icon);
     if (url) bossRich[`b${i}`] = { backgroundColor: { image: url }, width: 16, height: 16, borderRadius: 3 };
   });
@@ -197,7 +196,7 @@ export function buildChartOption(x: ChartInput): Record<string, unknown> {
         rich: bossRich,
         formatter: (v: string, i: number) => {
           const name = richSafe(shorten(v, 24));
-          return bossRich[`b${i}`] ? `{b${i}|}{t|${name}}` : `{t|${name}}`;
+          return bossRich[`b${i}`] ? `{b${i}|}{t${i}|${name}}` : `{t${i}|${name}}`;
         },
       },
     },
@@ -254,22 +253,6 @@ export function buildChartOption(x: ChartInput): Record<string, unknown> {
     yAxis,
     axisPointer: { link: [{ xAxisIndex: "all" }] },
     dataZoom: timeDataZoom(axis, gridIdx),
-    visualMap: {
-      type: "continuous",
-      seriesIndex: 2,
-      dimension: 2,
-      min: 0,
-      max: 100,
-      inRange: { color: HEAT_COLORS },
-      orient: "horizontal",
-      right: 24,
-      top: 0,
-      itemHeight: 140,
-      itemWidth: 10,
-      text: ["100% of kills", "0%"],
-      textStyle: { color: C.muted },
-      calculable: false,
-    },
     tooltip: {
       trigger: "item",
       enterable: true,
@@ -327,18 +310,52 @@ export function buildChartOption(x: ChartInput): Record<string, unknown> {
         yAxisIndex: 1,
         data: bossData,
         encode: { x: [0, 2, 3], y: 1 },
+        // Each use: a capsule over its p25–p75 spread and the ability's icon at the median (n-th use on a badge)
         renderItem: (params: RenderParams, api: RenderApi) => {
-          const [xm, yc] = api.coord([api.value(0), api.value(1)]);
-          const [x25] = api.coord([api.value(2), api.value(1)]);
-          const [x75] = api.coord([api.value(3), api.value(1)]);
+          const row = api.value(1);
+          const [xm, yc] = api.coord([api.value(0), row]);
+          const [x25] = api.coord([api.value(2), row]);
+          const [x75] = api.coord([api.value(3), row]);
           const cs = params.coordSys;
-          if (xm < cs.x || xm > cs.x + cs.width) return null;
+          const color = abilityColor(row);
+          const w = Math.max(12, x75 - x25);
+          const capsule = clip(Math.min(x25, xm - 6), yc - 5, w, 10, cs);
+          const inside = xm >= cs.x && xm <= cs.x + cs.width;
+          const url = abilityIconUrl(r.bossAbilities[tracks[row]?.abilityIdx ?? -1]?.icon);
+          const nth = String(api.value(4));
+          const S = 18;
           return {
             type: "group",
             children: [
-              { type: "line", shape: { x1: Math.max(cs.x, x25), y1: yc, x2: Math.min(cs.x + cs.width, x75), y2: yc }, style: { stroke: C.boss, lineWidth: 3, opacity: 0.4 } },
-              { type: "circle", shape: { cx: xm, cy: yc, r: 7 }, style: { fill: C.boss } },
-              { type: "text", style: { text: String(api.value(4)), x: xm, y: yc, align: "center", verticalAlign: "middle", fill: "#1a1b1e", fontSize: 9, fontWeight: "bold" } },
+              ...(capsule ? [{ type: "rect", shape: { ...capsule, r: 5 }, style: { fill: alpha(color, 0.2), stroke: alpha(color, 0.5), lineWidth: 1 } }] : []),
+              ...(!inside
+                ? []
+                : url
+                  ? [
+                      { type: "image", style: { image: url, x: xm - S / 2, y: yc - S / 2, width: S, height: S } },
+                      { type: "rect", shape: { x: xm - S / 2, y: yc - S / 2, width: S, height: S, r: 3 }, style: { fill: "none", stroke: color, lineWidth: 1.5 } },
+                      {
+                        type: "text",
+                        z2: 10,
+                        style: {
+                          text: nth,
+                          x: xm + S / 2 + 1,
+                          y: yc - S / 2 - 2,
+                          align: "center",
+                          verticalAlign: "middle",
+                          fill: "#1a1b1e",
+                          fontSize: 8,
+                          fontWeight: "bold",
+                          backgroundColor: color,
+                          padding: [1, 3],
+                          borderRadius: 6,
+                        },
+                      },
+                    ]
+                  : [
+                      { type: "circle", shape: { cx: xm, cy: yc, r: 8 }, style: { fill: color, stroke: C.bg, lineWidth: 1.5 } },
+                      { type: "text", style: { text: nth, x: xm, y: yc, align: "center", verticalAlign: "middle", fill: "#1a1b1e", fontSize: 9, fontWeight: "bold" } },
+                    ]),
             ],
           };
         },
@@ -355,7 +372,8 @@ export function buildChartOption(x: ChartInput): Record<string, unknown> {
           const [x1] = api.coord([api.value(3), api.value(1)]);
           const h = api.size([0, 1])[1];
           const rect = clip(x0, yc - h / 2 + 1, x1 - x0 - 1, h - 2, params.coordSys);
-          return rect ? { type: "rect", shape: rect, style: { fill: api.visual("color") } } : null;
+          const spec = heatmap.rows[api.value(1)]?.spec ?? "";
+          return rect ? { type: "rect", shape: { ...rect, r: 1.5 }, style: { fill: heatColor(spec, api.value(2) / 100) } } : null;
         },
       },
       {
@@ -381,7 +399,7 @@ export function buildChartOption(x: ChartInput): Record<string, unknown> {
               ...(api.value(3) % 2
                 ? []
                 : [{ type: "rect", shape: { x: left, y: y0, width: cs.x + cs.width - left, height: y1 - y0 }, style: { fill: "rgba(255,255,255,0.035)" } }]),
-              { type: "rect", shape: { x: left + 2, y: y0 + 2, width: 3, height: y1 - y0 - 4, r: 1.5 }, style: { fill: C.classBar } },
+              { type: "rect", shape: { x: left + 2, y: y0 + 2, width: 3, height: y1 - y0 - 4, r: 1.5 }, style: { fill: specColor(g.spec) } },
               {
                 type: "image",
                 style: { image: classIconUrl(g.spec), x: left + 9, y: (y0 + y1) / 2 - CLASS_ICON / 2, width: CLASS_ICON, height: CLASS_ICON },
@@ -408,7 +426,7 @@ export function buildChartOption(x: ChartInput): Record<string, unknown> {
           return {
             type: "rect",
             shape: { x: left, y: yc - h / 2, width: cs.x + cs.width - left, height: h, r: 3 },
-            style: { fill: "rgba(116,192,252,0.13)", stroke: "rgba(116,192,252,0.55)", lineWidth: 1 },
+            style: { fill: "rgba(255,255,255,0.07)", stroke: "rgba(255,255,255,0.35)", lineWidth: 1 },
           };
         },
       },
@@ -441,7 +459,7 @@ export function buildChartOption(x: ChartInput): Record<string, unknown> {
           const [xm, yc] = api.coord([api.value(0), api.value(1)]);
           const cs = params.coordSys;
           if (xm < cs.x || xm > cs.x + cs.width) return null;
-          return { type: "circle", shape: { cx: xm, cy: yc, r: 5 }, style: { fill: "#ffd43b", stroke: "#1a1b1e", lineWidth: 1.5 } };
+          return { type: "circle", shape: { cx: xm, cy: yc, r: 5 }, style: { fill: "#1a1b1e", stroke: "#ffffff", lineWidth: 2 } };
         },
       },
       {
@@ -463,7 +481,7 @@ export function buildChartOption(x: ChartInput): Record<string, unknown> {
           return {
             type: "line",
             shape: { x1: xm, y1, x2: xm, y2 },
-            style: { stroke: C.boss, lineWidth: 1.5, lineDash: [4, 3], opacity: 0.85 },
+            style: { stroke: abilityColor(api.value(1)), lineWidth: 1.5, lineDash: [4, 3], opacity: 0.9 },
           };
         },
       },
@@ -483,6 +501,23 @@ export function buildChartOption(x: ChartInput): Record<string, unknown> {
           const h = api.size([0, 1])[1];
           const rect = clip(x0 - 1, yc - h / 2, x1 - x0 + 1, h, params.coordSys);
           return rect ? { type: "rect", shape: rect, style: { fill: "none", stroke: "#ffd43b", lineWidth: 2 } } : null;
+        },
+      },
+      {
+        // Faint band behind every other boss ability row
+        type: "custom",
+        name: "bossRows",
+        silent: true,
+        z: 0,
+        xAxisIndex: 1,
+        yAxisIndex: 1,
+        data: tracks.map((_, i) => [0, i]).filter(([, i]) => i! % 2 === 0),
+        encode: { y: 1 },
+        renderItem: (params: RenderParams, api: RenderApi) => {
+          const cs = params.coordSys;
+          const h = api.size([0, 1])[1];
+          const yc = api.coord([0, api.value(1)])[1];
+          return { type: "rect", shape: { x: cs.x, y: yc - h / 2, width: cs.width, height: h }, style: { fill: "rgba(255,255,255,0.025)" } };
         },
       },
       ...(hasDamage ? [damageAreaSeries(damage), damageSeries(damage)] : []),
@@ -674,7 +709,7 @@ export function killMarksPatch(x: ChartInput, kill: number | null) {
 /** Option patch (merge mode): dashed guides at every use of one boss ability track, or none. */
 export function guidesPatch(x: ChartInput, track: number | null) {
   const t = track == null ? null : x.tracks[track];
-  return { series: [{ id: "guides", data: t ? t.uses.map((u) => [u.median]) : [] }] };
+  return { series: [{ id: "guides", data: t ? t.uses.map((u) => [u.median, track]) : [] }] };
 }
 
 /** What the user clicked in the heatmap: a CD (label) or a CD in one bin (cell, with the kills that used it there). */
@@ -726,7 +761,7 @@ export function labelTips(x: ChartInput): Map<string, string> {
     );
   }
   for (const t of x.tracks) {
-    m.set(t.name, `<b style="color:${C.boss}">${esc(t.name)}</b><br/><span style="color:${C.muted}">${esc(t.kind)}</span><br/>in ${t.kills} kills`);
+    m.set(t.name, `<b style="color:${abilityColor(x.tracks.indexOf(t))}">${esc(t.name)}</b><br/><span style="color:${C.muted}">${esc(t.kind)}</span><br/>in ${t.kills} kills`);
   }
   return m;
 }

@@ -115,3 +115,6 @@ table tr.kill-selected td:first-child { box-shadow: inset 3px 0 0 #ffd43b; }
   transition: border-color 0.15s, background 0.15s, transform 0.15s;
 }
 .welcome-boss:hover { border-color: #4dabf7; background: rgba(77, 171, 247, 0.07); transform: translateY(-2px); }
+
+/* Heatmap legend: one colour ramp per spec */
+.spec-ramp { display: inline-block; width: 56px; height: 8px; border-radius: 4px; }

@@ -1,5 +1,5 @@
 import { CustomChart } from "echarts/charts";
-import { AxisPointerComponent, DataZoomComponent, GridComponent, TooltipComponent, VisualMapComponent } from "echarts/components";
+import { AxisPointerComponent, DataZoomComponent, GridComponent, TooltipComponent } from "echarts/components";
 import * as echarts from "echarts/core";
 import { CanvasRenderer } from "echarts/renderers";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -19,7 +19,7 @@ import {
   type ChartSelection,
 } from "../chartOption";
 
-echarts.use([CustomChart, GridComponent, TooltipComponent, DataZoomComponent, VisualMapComponent, AxisPointerComponent, CanvasRenderer]);
+echarts.use([CustomChart, GridComponent, TooltipComponent, DataZoomComponent, AxisPointerComponent, CanvasRenderer]);
 
 /** Charts in this group share zoom and the time cursor. */
 const GROUP = "boss-time";

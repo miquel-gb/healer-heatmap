@@ -5,7 +5,9 @@ import type { BossResponse } from "../../shared/schema";
 import { buildTimeAxis, type TimeMode } from "../../shared/timeAxis";
 import { damageCurve, killsWithDamage } from "../../shared/damage";
 import { abilityTracks, buildHeatmap, fmtTime, killUrl, orderKills, phaseBands, type KillOrder } from "../../shared/timeline";
-import { abilityIconUrl } from "../iconUrls";
+import { abilityIconUrl, classIconUrl } from "../iconUrls";
+import { specDisplay } from "../../shared/plan";
+import { heatColor } from "../specColors";
 import type { BlockId, Layout } from "../layout";
 import { ago } from "../store";
 import { AssociationTable } from "./AssociationTable";
@@ -86,14 +88,32 @@ export function BossView({ r, savedAt, binS, order, timeMode, layout, onIncludeM
         {zoomed && (
           <Group justify="flex-end" mb={-4}>
             <Button size="compact-xs" variant="light" onClick={resetZoom}>
-              Reset zoom ({axis.fmtLong(((axis.max * zoom.start) / 100))} – {axis.fmt((axis.max * zoom.end) / 100)})
+              Reset zoom ({axis.fmtLong((axis.max * zoom.start) / 100)} – {axis.fmt((axis.max * zoom.end) / 100)})
             </Button>
           </Group>
         )}
         <Text size="xs" c="dimmed" mb={4}>
-          {MODE_HINT[timeMode]} · colour = % of kills that used the CD in that window · numbers on red dots = 1st, 2nd… use · hover a boss
-          ability to see its uses across the chart · click a cell to select its kills · scroll to zoom
+          {MODE_HINT[timeMode]} · boss abilities: icon at the median use (badge = 1st, 2nd…), bar = p25–p75 · heatmap: colour = spec,
+          brighter = more kills used the CD there · hover an ability to see its uses across the chart · click a cell to select its kills ·
+          scroll to zoom
         </Text>
+        <Group gap="md" mb={4} className="spec-legend">
+          {r.specs
+            .filter((spec) => heatmap.rows.some((row) => row.spec === spec))
+            .map((spec) => (
+              <Group key={spec} gap={6} wrap="nowrap">
+                <img src={classIconUrl(spec)} alt="" width={14} height={14} className="spec-icon" />
+                <Text size="xs">{specDisplay(spec)}</Text>
+                <span
+                  className="spec-ramp"
+                  style={{ background: `linear-gradient(90deg, ${heatColor(spec, 0.05)}, ${heatColor(spec, 0.5)}, ${heatColor(spec, 1)})` }}
+                />
+              </Group>
+            ))}
+          <Text size="xs" c="dimmed">
+            0% → 100% of kills
+          </Text>
+        </Group>
         <TimelineChart
           input={chartInput}
           hoverKill={hoverKill}
