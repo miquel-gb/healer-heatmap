@@ -66,6 +66,33 @@ export interface FetchCastsOptions {
   maxPages?: number;
 }
 
+/**
+ * Pages through an events query from `start` to `end` following
+ * nextPageTimestamp. `vars` must not contain start/end. Returns raw pages.
+ */
+export async function fetchEventPages(
+  client: WclClient,
+  query: string,
+  vars: Record<string, unknown>,
+  range: { start: number; end: number; label: string },
+  opts: { maxPages?: number; estimatedCost?: number } = {},
+): Promise<{ events: unknown[]; rawPages: unknown[] }> {
+  const maxPages = opts.maxPages ?? MAX_CAST_PAGES;
+  const events: unknown[] = [];
+  const rawPages: unknown[] = [];
+  let start: number | null = range.start;
+  while (start != null) {
+    if (rawPages.length >= maxPages) throw new CastsError(`More than ${maxPages} pages of events for ${range.label}`);
+    const { data } = await client.query(query, { ...vars, start, end: range.end }, { estimatedCost: opts.estimatedCost ?? CASTS_PAGE_COST });
+    rawPages.push(data);
+    const page = parseEventsPage(data);
+    events.push(...page.events);
+    // Guard against a server that does not advance
+    start = page.next != null && page.next > start && page.next < range.end ? page.next : null;
+  }
+  return { events, rawPages };
+}
+
 /** Fetches every page of the kill's catalog casts. */
 export async function fetchKillCasts(
   client: WclClient,
@@ -75,27 +102,14 @@ export async function fetchKillCasts(
 ): Promise<{ casts: KillCast[]; pages: number; rawPages: unknown[] }> {
   // Healers are filtered locally: adding `source.id IN (...)` made WCL return no events (docs/wcl-findings.md)
   const filter = castsFilterExpression(catalog.ids);
-  const end = kill.fightStartMs + kill.durationMs;
-  const maxPages = opts.maxPages ?? MAX_CAST_PAGES;
-  const events: unknown[] = [];
-  const rawPages: unknown[] = [];
-  let start: number | null = kill.fightStartMs;
-  let pages = 0;
-  while (start != null) {
-    if (pages >= maxPages) throw new CastsError(`More than ${maxPages} pages of casts for ${kill.code}#${kill.fightId}`);
-    const { data } = await client.query(
-      CASTS_QUERY,
-      { code: kill.code, fid: kill.fightId, start, end, filter, ...(opts.limit ? { limit: opts.limit } : {}) },
-      { estimatedCost: CASTS_PAGE_COST },
-    );
-    pages++;
-    rawPages.push(data);
-    const page = parseEventsPage(data);
-    events.push(...page.events);
-    // Guard against a server that does not advance
-    start = page.next != null && page.next > start && page.next < end ? page.next : null;
-  }
-  return { casts: toKillCasts(events, kill, new Set(catalog.ids)), pages, rawPages };
+  const { events, rawPages } = await fetchEventPages(
+    client,
+    CASTS_QUERY,
+    { code: kill.code, fid: kill.fightId, filter, ...(opts.limit ? { limit: opts.limit } : {}) },
+    { start: kill.fightStartMs, end: kill.fightStartMs + kill.durationMs, label: `${kill.code}#${kill.fightId}` },
+    { maxPages: opts.maxPages },
+  );
+  return { casts: toKillCasts(events, kill, new Set(catalog.ids)), pages: rawPages.length, rawPages };
 }
 
 export interface EnsureCastsOptions extends FetchCastsOptions {

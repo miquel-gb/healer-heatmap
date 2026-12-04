@@ -73,6 +73,22 @@ query Casts($code: String!, $fid: Int!, $start: Float!, $end: Float!, $filter: S
   } }
 }`;
 
+/**
+ * All friendly casts of a fight (no ability filter) + ability names.
+ * Only for `pnpm tools discover-cds`: expensive compared with CASTS_QUERY.
+ */
+export const ALL_CASTS_QUERY = /* GraphQL */ `
+query AllCasts($code: String!, $fid: Int!, $start: Float!, $end: Float!, $limit: Int = 10000) {
+  reportData { report(code: $code) {
+    events(fightIDs: [$fid], dataType: Casts, hostilityType: Friendlies,
+           startTime: $start, endTime: $end, limit: $limit) {
+      data
+      nextPageTimestamp
+    }
+    masterData { abilities { gameID name icon type } }
+  } }
+}`;
+
 /** f) Boss abilities (enemy side). */
 export const BOSS_CASTS_QUERY = /* GraphQL */ `
 query BossCasts($code: String!, $fid: Int!, $start: Float!, $end: Float!, $filter: String) {

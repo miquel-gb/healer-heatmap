@@ -71,3 +71,14 @@ The filter does not restrict specs that are not listed, so an exact composition
 - `filterExpression: "ability.id IN (...) AND source.id IN (<healer actor ids>)"` returned **no events**
   (same kill, 4 events without the `source.id` part). Healers are therefore filtered locally by `sourceID`.
 - Raid cooldowns come with `targetID: -1` (no target); stored as NULL.
+
+## Cooldown discovery (2026-12-04, `pnpm tools discover-cds`)
+
+- All friendly casts of a Mythic kill without an ability filter: ~6,600 events (incl. `begincast`),
+  one page with `limit: 10000`, ~900 KB, **3 points**; `masterData.abilities` lists ~2,300 abilities.
+- Some spells log the cast and the periodic heal under different IDs (Tranquility 740 vs 157982,
+  Divine Hymn 64843 vs 64844): the catalog uses the cast ID, the tick IDs are rejected as "recast".
+- Stasis logs two casts: 370537 (store) and 370564 (release).
+- Sample: 13 kills on bosses 3470/3445/3429 Mythic (`--per-spec 4`, ~150 points). Power Word: Barrier,
+  Rapture, Dream Flight, Emerald Communion, Tree of Life and Flourish were not cast in any of them;
+  Healing Tide Totem (13%) and Revival (20%) are rare next to Ascendance and Restoral.

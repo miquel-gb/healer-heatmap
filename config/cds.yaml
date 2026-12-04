@@ -1,19 +1,50 @@
 # Healer cooldown catalog (SPEC.md §6), keyed by "<class slug>-<spec slug>" as WCL reports them
 # (same labels as the composition signature, e.g. "Paladin-Holy").
-# DRAFT copied from the spec: IDs are NOT verified. To be reviewed in milestone 5 with `pnpm tools discover-cds`.
+#
+# Reviewed 2026-12-04 from `pnpm tools discover-cds --encounter 3470,3445,3429 --difficulty 5 --per-spec 4`
+# (13 Mythic kills, 4-8 healer-kills per spec). Comments: share of healer-kills that cast it.
+# cd (s): shortest gap seen between two casts of the same healer, rounded (nearest 30 s from 90 s);
+#         "base" = never recast in the sample, base cooldown filled in by hand.
+# kind: raid_cd = raid-wide cooldown, external = major cooldown on one target.
+# IDs are the cast IDs (not the periodic heal/tick IDs, e.g. Tranquility 740, not 157982).
+# Not seen in any sample, so not listed: Power Word: Barrier (62618), Rapture, Dream Flight,
+# Emerald Communion, Incarnation: Tree of Life, Flourish.
 # Changing the spell list makes stored casts stale: they are re-fetched on the next load.
+
 Druid-Restoration:
-  - {id: 740,    name: Tranquility,        cd: 180, kind: raid_cd}
-Monk-Mistweaver:
-  - {id: 115310, name: Revival,            cd: 180, kind: raid_cd}
-Shaman-Restoration:
-  - {id: 98008,  name: Spirit Link Totem,  cd: 180, kind: raid_cd}
-  - {id: 108280, name: Healing Tide Totem, cd: 180, kind: raid_cd}
-Paladin-Holy:
-  - {id: 31821,  name: Aura Mastery,       cd: 180, kind: raid_cd}
-Priest-Holy:
-  - {id: 64843,  name: Divine Hymn,        cd: 180, kind: raid_cd}
-Priest-Discipline:
-  - {id: 62618,  name: Power Word Barrier, cd: 180, kind: raid_cd}
+  - {id: 740,    name: Tranquility,                     cd: 180, kind: raid_cd}   # 100%
+  - {id: 391528, name: Convoke the Spirits,             cd: 60,  kind: raid_cd}   # 100%
+  - {id: 102342, name: Ironbark,                        cd: 90,  kind: external}  # 50%
+
 Evoker-Preservation:
-  - {id: 363534, name: Rewind,             cd: 240, kind: raid_cd}
+  - {id: 363534, name: Rewind,                          cd: 180, kind: raid_cd}   # 100%
+  - {id: 370537, name: Stasis,                          cd: 90,  kind: raid_cd}   # 100% (store; 370564 is the release)
+  - {id: 357170, name: Time Dilation,                   cd: 60,  kind: external}  # 60%, base
+
+Monk-Mistweaver:
+  - {id: 322118, name: "Invoke Yu'lon, the Jade Serpent", cd: 120, kind: raid_cd} # 100%
+  - {id: 443028, name: Celestial Conduit,               cd: 90,  kind: raid_cd}   # 100%
+  - {id: 388615, name: Restoral,                        cd: 180, kind: raid_cd}   # 80% (choice node with Revival)
+  - {id: 115310, name: Revival,                         cd: 180, kind: raid_cd}   # 20%
+  - {id: 116849, name: Life Cocoon,                     cd: 60,  kind: external}  # 100%
+
+Paladin-Holy:
+  - {id: 31821,  name: Aura Mastery,                    cd: 180, kind: raid_cd}   # 100%
+  - {id: 31884,  name: Avenging Wrath,                  cd: 120, kind: raid_cd}   # 100%
+  - {id: 6940,   name: Blessing of Sacrifice,           cd: 120, kind: external}  # 40%, base
+  - {id: 633,    name: Lay on Hands,                    cd: 600, kind: external}  # 40%, base
+
+Priest-Discipline:
+  - {id: 472433, name: Evangelism,                      cd: 90,  kind: raid_cd}   # 100%
+  - {id: 421453, name: Ultimate Penitence,              cd: 240, kind: raid_cd}   # 75%, base
+  - {id: 33206,  name: Pain Suppression,                cd: 180, kind: external}  # 25%, base (2 charges)
+
+Priest-Holy:
+  - {id: 64843,  name: Divine Hymn,                     cd: 150, kind: raid_cd}   # 100%
+  - {id: 200183, name: Apotheosis,                      cd: 120, kind: raid_cd}   # 100%
+  - {id: 47788,  name: Guardian Spirit,                 cd: 180, kind: external}  # 25%, base
+
+Shaman-Restoration:
+  - {id: 98008,  name: Spirit Link Totem,               cd: 180, kind: raid_cd}   # 100%, base
+  - {id: 114052, name: Ascendance,                      cd: 180, kind: raid_cd}   # 88%
+  - {id: 108280, name: Healing Tide Totem,              cd: 150, kind: raid_cd}   # 13%

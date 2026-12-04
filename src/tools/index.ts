@@ -4,6 +4,7 @@ import { rankings } from "./rankings";
 import { compSemantics } from "./compSemantics";
 import { kill } from "./kill";
 import { casts } from "./casts";
+import { discoverCds } from "./discoverCds";
 
 const commands: Record<string, (args: string[]) => Promise<void>> = {
   ping: () => ping(),
@@ -12,6 +13,7 @@ const commands: Record<string, (args: string[]) => Promise<void>> = {
   "comp-semantics": (args) => compSemantics(args),
   kill: (args) => kill(args),
   casts: (args) => casts(args),
+  "discover-cds": (args) => discoverCds(args),
 };
 
 const [cmd, ...args] = process.argv.slice(2);
