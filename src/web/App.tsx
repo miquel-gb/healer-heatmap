@@ -9,6 +9,8 @@ import { BossBar } from "./components/BossBar";
 import { BossView } from "./components/BossView";
 import { CompositionPicker, type CompCounts } from "./components/CompositionPicker";
 import { IconTrash } from "./components/icons";
+import { LayoutPanel } from "./components/LayoutPanel";
+import { DEFAULT_LAYOUT, normalizeLayout, type Layout } from "./layout";
 import { defaultRaid, listRaids } from "./raids";
 import { bossKey, clearBoss, getBoss, getPref, putBoss, setPref, type StoredBoss } from "./store";
 
@@ -34,6 +36,11 @@ export function App() {
   const [order, setOrder] = useState<KillOrder>("rank");
   const [binS, setBinS] = useState(5);
   const [timeMode, setTimeMode] = useState<TimeMode>("absolute");
+  const [layout, setLayoutState] = useState<Layout>(DEFAULT_LAYOUT);
+  const setLayout = useCallback((l: Layout) => {
+    setLayoutState(l);
+    void setPref("layout", l);
+  }, []);
   const [preset, setPreset] = useState<{ counts: CompCounts; mode: "include" | "exact" } | undefined>();
 
   const [stored, setStored] = useState<Map<number, StoredBoss>>(new Map());
@@ -53,6 +60,7 @@ export function App() {
         }
       })
       .catch((e: unknown) => setZonesError(e instanceof Error ? e.message : String(e)));
+    getPref<unknown>("layout").then((l) => l && setLayoutState(normalizeLayout(l)));
     getPref<{ counts: CompCounts; mode: "include" | "exact" }>("preset").then((p) => {
       setPreset(p);
       if (p) {
@@ -273,6 +281,10 @@ export function App() {
                 </Field>
               </Section>
 
+              <Section title="Main area">
+                <LayoutPanel layout={layout} onChange={setLayout} />
+              </Section>
+
               <Button
                 variant="subtle"
                 color="red"
@@ -298,6 +310,7 @@ export function App() {
                 binS={binS}
                 order={order}
                 timeMode={timeMode}
+                layout={layout}
                 onIncludeMode={mode === "exact" ? () => setMode("include") : null}
               />
             ) : (

@@ -17,7 +17,7 @@ import {
 
 export const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
-export const LABEL_WIDTH = 150;
+export const LABEL_WIDTH = 200;
 /** Spell icon size in the heatmap labels. */
 const ICON = 18;
 const PHASE_H = 26;
@@ -143,7 +143,7 @@ export function buildChartOption(x: ChartInput): Record<string, unknown> {
   const layout = chartLayout(x);
   const rowLabels = heatmap.rows.map(rowLabel);
   // Heatmap rows show the spell icon (name on hover); boss tracks an icon + the name
-  const spellRich: Record<string, object> = {};
+  const spellRich: Record<string, object> = { n: { color: C.text, padding: [0, 6, 0, 0] } };
   heatmap.rows.forEach((row, i) => {
     const url = abilityIconUrl(r.spells[row.spellIdx]?.icon);
     if (url) spellRich[`s${i}`] = { backgroundColor: { image: url }, width: ICON, height: ICON, borderRadius: 3 };
@@ -170,7 +170,10 @@ export function buildChartOption(x: ChartInput): Record<string, unknown> {
         width: LABEL_WIDTH - 12,
         overflow: "truncate",
         rich: bossRich,
-        formatter: (v: string, i: number) => (bossRich[`b${i}`] ? `{b${i}|}{t|${v}}` : `{t|${v}}`),
+        formatter: (v: string, i: number) => {
+          const name = richSafe(shorten(v, 24));
+          return bossRich[`b${i}`] ? `{b${i}|}{t|${name}}` : `{t|${name}}`;
+        },
       },
     },
     {
@@ -184,7 +187,11 @@ export function buildChartOption(x: ChartInput): Record<string, unknown> {
       axisLabel: {
         color: C.text,
         rich: spellRich,
-        formatter: (v: string, i: number) => (spellRich[`s${i}`] ? `{s${i}|}` : (heatmap.rows[i]?.name ?? v)),
+        // Name, then the icon next to the axis (full name and spec on hover)
+        formatter: (v: string, i: number) => {
+          const name = richSafe(shorten(heatmap.rows[i]?.name ?? v, 24));
+          return spellRich[`s${i}`] ? `{n|${name}}{s${i}|}` : `{n|${name}}`;
+        },
       },
     },
   ];
@@ -324,6 +331,14 @@ export function buildChartOption(x: ChartInput): Record<string, unknown> {
     ],
   };
 }
+
+/** "Invoke Yu'lon, the Jade Serpent" → "Invoke Yu'lon, the Jade…" */
+export function shorten(s: string, max: number): string {
+  return s.length > max ? `${s.slice(0, max - 1).trimEnd()}…` : s;
+}
+
+/** ECharts rich text uses {style|text}: drop the characters that would break it. */
+const richSafe = (s: string) => s.replace(/[{}|]/g, "");
 
 /** Category value of a heatmap row (also the hover key for its icon). */
 export function rowLabel(row: Heatmap["rows"][number]): string {

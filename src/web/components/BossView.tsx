@@ -1,10 +1,11 @@
 import { Alert, Anchor, Badge, Button, Checkbox, Code, Group, Paper, Stack, Table, Text, Title } from "@mantine/core";
-import { useMemo, useState } from "react";
+import { Fragment, type ReactNode, useMemo, useState } from "react";
 import { cdAssociations, DEFAULT_ASSOC_WINDOW } from "../../shared/analysis";
 import type { BossResponse } from "../../shared/schema";
 import { buildTimeAxis, type TimeMode } from "../../shared/timeAxis";
 import { abilityTracks, buildHeatmap, fmtTime, killUrl, orderKills, phaseBands, type KillOrder } from "../../shared/timeline";
 import { abilityIconUrl } from "../iconUrls";
+import type { BlockId, Layout } from "../layout";
 import { ago } from "../store";
 import { AssociationTable } from "./AssociationTable";
 import { StripPlot } from "./StripPlot";
@@ -22,10 +23,11 @@ interface Props {
   binS: number;
   order: KillOrder;
   timeMode: TimeMode;
+  layout: Layout;
   onIncludeMode: (() => void) | null;
 }
 
-export function BossView({ r, savedAt, binS, order, timeMode, onIncludeMode }: Props) {
+export function BossView({ r, savedAt, binS, order, timeMode, layout, onIncludeMode }: Props) {
   const [showHidden, setShowHidden] = useState(false);
   const [stripSpell, setStripSpell] = useState<number | null>(null);
   const [stripAbility, setStripAbility] = useState<number | null | undefined>(undefined);
@@ -43,7 +45,12 @@ export function BossView({ r, savedAt, binS, order, timeMode, onIncludeMode }: P
     return r.bossAbilities.map((a, idx) => ({ idx, name: a.name, show: a.show })).filter((a) => seen.has(a.idx) && (showHidden || a.show));
   }, [r, showHidden]);
   const assoc = useMemo(
-    () => cdAssociations(r, heatmap.rows.map((x) => x.spellIdx), new Set(shownAbilities.map((a) => a.idx))),
+    () =>
+      cdAssociations(
+        r,
+        heatmap.rows.map((x) => x.spellIdx),
+        new Set(shownAbilities.map((a) => a.idx)),
+      ),
     [r, heatmap, shownAbilities],
   );
   const spell = stripSpell ?? heatmap.rows[0]?.spellIdx ?? null;
@@ -51,6 +58,99 @@ export function BossView({ r, savedAt, binS, order, timeMode, onIncludeMode }: P
   const n = r.kills.length;
   const m = r.meta;
   const compText = m.filter ? (m.mode === "exact" ? "exact composition" : "composition includes the chosen specs") : "any composition";
+
+  const blocks: Record<BlockId, ReactNode> = {
+    timeline: n > 0 && (
+      <Paper p="md" withBorder>
+        <Text size="xs" c="dimmed" mb={4}>
+          {MODE_HINT[timeMode]} · colour = % of kills that used the CD in that window · numbers on red dots = 1st, 2nd… use · scroll to zoom
+        </Text>
+        <TimelineChart {...chartInput} />
+      </Paper>
+    ),
+    assoc: n > 0 && (
+      <Paper p="md" withBorder>
+        <AssociationTable
+          rows={assoc}
+          selected={spell}
+          iconOf={(i) => abilityIconUrl(r.spells[i]?.icon)}
+          beforeS={DEFAULT_ASSOC_WINDOW.beforeMs / 1000}
+          afterS={DEFAULT_ASSOC_WINDOW.afterMs / 1000}
+          onSelect={(row) => {
+            setStripSpell(row.spellIdx);
+            setStripAbility(row.top[0]?.abilityIdx ?? null);
+          }}
+        />
+      </Paper>
+    ),
+    strip: n > 0 && spell != null && (
+      <Paper p="md" withBorder>
+        <StripPlot
+          r={r}
+          axis={axis}
+          phases={phases}
+          kills={kills}
+          cds={heatmap.rows}
+          abilities={shownAbilities}
+          spellIdx={spell}
+          abilityIdx={ability}
+          onSpell={(i) => {
+            setStripSpell(i);
+            setStripAbility(undefined);
+          }}
+          onAbility={setStripAbility}
+        />
+      </Paper>
+    ),
+    kills: (
+      <Paper p="md" withBorder>
+        <Title order={3} size="h5" mb={4}>
+          Kills {order === "date" ? "(by date, oldest first)" : "(by ranking)"}
+        </Title>
+        {order === "date" && (
+          <Text size="xs" c="dimmed" mb={4}>
+            Best kill of each guild, ordered by date — not the first kills in the world.
+          </Text>
+        )}
+        <Table striped highlightOnHover verticalSpacing={4} fz="xs">
+          <Table.Thead>
+            <Table.Tr>
+              <Table.Th>#</Table.Th>
+              <Table.Th>Guild</Table.Th>
+              <Table.Th>Date</Table.Th>
+              <Table.Th>Time</Table.Th>
+              <Table.Th>Healers</Table.Th>
+              <Table.Th>Log</Table.Th>
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
+            {kills.map((i) => {
+              const k = r.kills[i]!;
+              return (
+                <Table.Tr key={`${k.code}-${k.fid}`}>
+                  <Table.Td>{k.rank}</Table.Td>
+                  <Table.Td>
+                    {k.guild ?? "?"}{" "}
+                    <Text span size="xs" c="dimmed">
+                      {k.region}
+                    </Text>
+                  </Table.Td>
+                  <Table.Td>{new Date(k.date).toISOString().slice(0, 10)}</Table.Td>
+                  <Table.Td>{fmtTime(k.dur)}</Table.Td>
+                  <Table.Td>{k.healers.map((s, h) => `${k.names[h]} (${r.specs[s]!.replace("-", " ")})`).join(", ")}</Table.Td>
+                  <Table.Td>
+                    <Anchor href={killUrl(k.code, k.fid)} target="_blank" rel="noopener" size="xs">
+                      WCL
+                    </Anchor>
+                  </Table.Td>
+                </Table.Tr>
+              );
+            })}
+          </Table.Tbody>
+        </Table>
+      </Paper>
+    ),
+  };
 
   return (
     <Stack gap="md" className="boss-view">
@@ -113,96 +213,11 @@ export function BossView({ r, savedAt, binS, order, timeMode, onIncludeMode }: P
         )}
       </Paper>
 
-      {n > 0 && (
-        <>
-          <Paper p="md" withBorder>
-            <Text size="xs" c="dimmed" mb={4}>
-              {MODE_HINT[timeMode]} · colour = % of kills that used the CD in that window · numbers on red dots = 1st, 2nd… use · scroll to
-              zoom
-            </Text>
-            <TimelineChart {...chartInput} />
-          </Paper>
-          <Paper p="md" withBorder>
-            <AssociationTable
-              rows={assoc}
-              selected={spell}
-              iconOf={(i) => abilityIconUrl(r.spells[i]?.icon)}
-              beforeS={DEFAULT_ASSOC_WINDOW.beforeMs / 1000}
-              afterS={DEFAULT_ASSOC_WINDOW.afterMs / 1000}
-              onSelect={(row) => {
-                setStripSpell(row.spellIdx);
-                setStripAbility(row.top[0]?.abilityIdx ?? null);
-              }}
-            />
-          </Paper>
-          {spell != null && (
-            <Paper p="md" withBorder>
-              <StripPlot
-                r={r}
-                axis={axis}
-                phases={phases}
-                kills={kills}
-                cds={heatmap.rows}
-                abilities={shownAbilities}
-                spellIdx={spell}
-                abilityIdx={ability}
-                onSpell={(i) => {
-                  setStripSpell(i);
-                  setStripAbility(undefined);
-                }}
-                onAbility={setStripAbility}
-              />
-            </Paper>
-          )}
-        </>
-      )}
-
-      <Paper p="md" withBorder>
-        <Title order={3} size="h5" mb={4}>
-          Kills {order === "date" ? "(by date, oldest first)" : "(by ranking)"}
-        </Title>
-        {order === "date" && (
-          <Text size="xs" c="dimmed" mb={4}>
-            Best kill of each guild, ordered by date — not the first kills in the world.
-          </Text>
-        )}
-        <Table striped highlightOnHover verticalSpacing={4} fz="xs">
-          <Table.Thead>
-            <Table.Tr>
-              <Table.Th>#</Table.Th>
-              <Table.Th>Guild</Table.Th>
-              <Table.Th>Date</Table.Th>
-              <Table.Th>Time</Table.Th>
-              <Table.Th>Healers</Table.Th>
-              <Table.Th>Log</Table.Th>
-            </Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>
-            {kills.map((i) => {
-              const k = r.kills[i]!;
-              return (
-                <Table.Tr key={`${k.code}-${k.fid}`}>
-                  <Table.Td>{k.rank}</Table.Td>
-                  <Table.Td>
-                    {k.guild ?? "?"}{" "}
-                    <Text span size="xs" c="dimmed">
-                      {k.region}
-                    </Text>
-                  </Table.Td>
-                  <Table.Td>{new Date(k.date).toISOString().slice(0, 10)}</Table.Td>
-                  <Table.Td>{fmtTime(k.dur)}</Table.Td>
-                  <Table.Td>{k.healers.map((s, h) => `${k.names[h]} (${r.specs[s]!.replace("-", " ")})`).join(", ")}</Table.Td>
-                  <Table.Td>
-                    <Anchor href={killUrl(k.code, k.fid)} target="_blank" rel="noopener" size="xs">
-                      WCL
-                    </Anchor>
-                  </Table.Td>
-                </Table.Tr>
-              );
-            })}
-          </Table.Tbody>
-        </Table>
-      </Paper>
+      {layout
+        .filter((b) => b.visible)
+        .map((b) => (
+          <Fragment key={b.id}>{blocks[b.id]}</Fragment>
+        ))}
     </Stack>
   );
 }

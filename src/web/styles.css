@@ -91,3 +91,9 @@ body { margin: 0; }
 .assoc tr.assoc-group:hover { background: var(--mantine-color-dark-5); }
 .chevron { display: inline-block; width: 12px; color: var(--mantine-color-dimmed); transition: transform 120ms; }
 .chevron.open { transform: rotate(90deg); }
+
+.layout-row { padding: 2px 4px; border-radius: var(--mantine-radius-sm); border: 1px solid transparent; cursor: grab; }
+.layout-row:hover { background: var(--mantine-color-dark-6); }
+.layout-row.dragging { opacity: 0.4; }
+.layout-row.over { border-color: var(--mantine-color-blue-5); }
+.layout-row .grip { color: var(--mantine-color-dark-2); display: flex; }
