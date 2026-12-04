@@ -5,7 +5,7 @@
  * heatmap (one row per CD, grouped by spec). The damage grid is the 4th grid
  * (index 3) but sits between the boss abilities and the heatmap.
  */
-import { fmtDps, type DamageBin } from "../shared/damage";
+import { damagePeaks, fmtDps, type DamageBin } from "../shared/damage";
 import type { BossResponse } from "../shared/schema";
 import { abilityIconUrl, classIconUrl } from "./iconUrls";
 import {
@@ -31,7 +31,7 @@ const ROW_H = 20;
 const ABILITY_H = 20;
 const DAMAGE_H = 64;
 const GAP = 14;
-const TOP = 34;
+const TOP = 54;
 const BOTTOM = 56;
 
 /** Sequential single-hue scale (light → dark blue), readable with colour-vision deficiencies. */
@@ -111,18 +111,21 @@ export function clip(x: number, y: number, w: number, h: number, cs: RenderParam
 }
 
 /** Shared by the timeline and the strip plot so their zooms stay connected. */
-export function timeXAxis(axis: Heatmap["axis"], gridIndex: number, labels: boolean) {
+/** labels: true = labels under the grid, "top" = labels above it (no grid lines), false = none. */
+export function timeXAxis(axis: Heatmap["axis"], gridIndex: number, labels: boolean | "top") {
   const custom = axis.ticks ? { customValues: axis.ticks } : {};
+  const top = labels === "top";
   return {
     type: "value",
     gridIndex,
+    ...(top ? { position: "top" } : {}),
     min: 0,
     max: axis.max,
     axisLabel: { show: labels, formatter: (v: number) => axis.fmt(v), hideOverlap: true, color: C.muted, ...custom },
     axisTick: { show: labels, lineStyle: { color: C.axis }, ...custom },
     axisLine: { lineStyle: { color: C.axis } },
-    splitLine: { show: labels, lineStyle: { color: C.grid } },
-    axisPointer: { show: true, type: "line", lineStyle: { color: "#6b7280" }, label: { show: labels, backgroundColor: "#3a3e46", color: "#e9ecef", formatter: (p: { value: number }) => axis.fmtLong(p.value) } },
+    splitLine: { show: labels === true, lineStyle: { color: C.grid } },
+    axisPointer: { show: true, type: "line", lineStyle: { color: "#6b7280" }, label: { show: !!labels, backgroundColor: "#3a3e46", color: "#e9ecef", formatter: (p: { value: number }) => axis.fmtLong(p.value) } },
   };
 }
 
@@ -174,7 +177,8 @@ export function buildChartOption(x: ChartInput): Record<string, unknown> {
   const damage = x.damage ?? [];
   const hasDamage = layout.grids.length > 3;
   const gridIdx = layout.grids.map((_, i) => i);
-  const xAxis = gridIdx.map((i) => timeXAxis(axis, i, i === 2));
+  // Time labels under the heatmap and above the phases, so a tall heatmap always shows one
+  const xAxis = gridIdx.map((i) => timeXAxis(axis, i, i === 2 ? true : i === 0 ? "top" : false));
   const dmgMax = Math.max(1, ...damage.map((d) => d.p75));
   const yAxis = [
     { type: "category", gridIndex: 0, data: ["Phases"], axisTick: { show: false }, ...darkCategoryAxis },
@@ -440,20 +444,131 @@ export function buildChartOption(x: ChartInput): Record<string, unknown> {
           return { type: "circle", shape: { cx: xm, cy: yc, r: 5 }, style: { fill: "#ffd43b", stroke: "#1a1b1e", lineWidth: 1.5 } };
         },
       },
-      ...(hasDamage ? [damageSeries(damage)] : []),
+      {
+        // Uses of the hovered boss ability, across the boss, damage and heatmap tracks (guidesPatch)
+        id: "guides",
+        type: "custom",
+        silent: true,
+        z: 9,
+        xAxisIndex: 2,
+        yAxisIndex: 2,
+        data: [],
+        encode: { x: 0 },
+        renderItem: (params: RenderParams, api: RenderApi) => {
+          const [xm] = api.coord([api.value(0), 0]);
+          const cs = params.coordSys;
+          if (xm < cs.x || xm > cs.x + cs.width) return null;
+          const y1 = layout.grids[1]!.top;
+          const y2 = layout.grids[2]!.top + layout.grids[2]!.height;
+          return {
+            type: "line",
+            shape: { x1: xm, y1, x2: xm, y2 },
+            style: { stroke: C.boss, lineWidth: 1.5, lineDash: [4, 3], opacity: 0.85 },
+          };
+        },
+      },
+      {
+        // Clicked heatmap cell (selectionPatch)
+        id: "selCell",
+        type: "custom",
+        silent: true,
+        z: 8,
+        xAxisIndex: 2,
+        yAxisIndex: 2,
+        data: [],
+        encode: { x: [0, 2], y: 1 },
+        renderItem: (params: RenderParams, api: RenderApi) => {
+          const [x0, yc] = api.coord([api.value(0), api.value(1)]);
+          const [x1] = api.coord([api.value(2), api.value(1)]);
+          const h = api.size([0, 1])[1];
+          const rect = clip(x0 - 1, yc - h / 2, x1 - x0 + 1, h, params.coordSys);
+          return rect ? { type: "rect", shape: rect, style: { fill: "none", stroke: "#ffd43b", lineWidth: 2 } } : null;
+        },
+      },
+      ...(hasDamage ? [damageAreaSeries(damage), damageSeries(damage)] : []),
     ],
   };
 }
 
+type Pt = [number, number];
+
+/** Contiguous runs of bins (phase columns break the line). */
+function damageRuns(damage: DamageBin[]): DamageBin[][] {
+  const runs: DamageBin[][] = [];
+  for (const d of damage) {
+    const last = runs.at(-1)?.at(-1);
+    if (last && d.bin === last.bin + 1 && Math.abs(d.from - last.to) < 1e-6) runs.at(-1)!.push(d);
+    else runs.push([d]);
+  }
+  return runs;
+}
+
 /**
- * Raid damage taken per bin: mean (solid) over a p25–p75 band, one column per
- * bin; the whole column height is hoverable.
+ * Raid damage taken as a smooth line (mean) over a filled area and a faint
+ * p25–p75 band; one shape for the whole curve, clipped to the grid.
+ */
+function damageAreaSeries(damage: DamageBin[]) {
+  const runs = damageRuns(damage);
+  // Points at bin centres, plus the run's edges so the line covers the whole run
+  const pts = (run: DamageBin[], v: (d: DamageBin) => number): Array<[number, number]> => [
+    [run[0]!.from, v(run[0]!)],
+    ...run.map((d) => [(d.from + d.to) / 2, v(d)] as [number, number]),
+    [run.at(-1)!.to, v(run.at(-1)!)],
+  ];
+  return {
+    id: "damageArea",
+    type: "custom",
+    silent: true,
+    clip: true,
+    xAxisIndex: 3,
+    yAxisIndex: 3,
+    data: [[0, 0]],
+    encode: { x: 0, y: 1 },
+    renderItem: (_params: RenderParams, api: RenderApi) => {
+      const px = (p: [number, number]) => api.coord(p) as Pt;
+      const children = runs.flatMap((run) => {
+        const mean = pts(run, (d) => d.mean).map(px);
+        const hi = pts(run, (d) => d.p75).map(px);
+        const lo = pts(run, (d) => d.p25).map(px).reverse();
+        const base = [px([run.at(-1)!.to, 0]), px([run[0]!.from, 0])];
+        return [
+          { type: "polygon", shape: { points: [...hi, ...lo], smooth: 0.3 }, style: { fill: "rgba(255,169,77,0.13)" } },
+          {
+            type: "polygon",
+            shape: { points: [...mean, ...base], smooth: 0.3 },
+            style: {
+              fill: {
+                type: "linear",
+                x: 0,
+                y: 0,
+                x2: 0,
+                y2: 1,
+                colorStops: [
+                  { offset: 0, color: "rgba(255,169,77,0.42)" },
+                  { offset: 1, color: "rgba(255,169,77,0.04)" },
+                ],
+              },
+            },
+          },
+          { type: "polyline", shape: { points: mean, smooth: 0.3 }, style: { fill: "none", stroke: C.damage, lineWidth: 1.8 } },
+        ];
+      });
+      return { type: "group", children };
+    },
+  };
+}
+
+/**
+ * Hover targets of the damage curve (one transparent column per bin, for the
+ * tooltip) and the peaks: a faint column and a numbered marker on the line.
  */
 function damageSeries(damage: DamageBin[]) {
+  const peaks = new Map(damagePeaks(damage).map((d, i) => [d.bin, i + 1]));
   return {
     id: "damage",
     type: "custom",
     name: "damage",
+    z: 3,
     xAxisIndex: 3,
     yAxisIndex: 3,
     data: damage.map((d) => [d.from, d.mean, d.to, d.p25, d.p75, d.kills, d.bin]),
@@ -461,21 +576,25 @@ function damageSeries(damage: DamageBin[]) {
     renderItem: (params: RenderParams, api: RenderApi) => {
       const cs = params.coordSys;
       const [x0, yMean] = api.coord([api.value(0), api.value(1)]);
-      const [x1, y0] = api.coord([api.value(2), 0]);
-      const [, y25] = api.coord([0, api.value(3)]);
-      const [, y75] = api.coord([0, api.value(4)]);
-      const w = x1 - x0 - 1;
-      const col = clip(x0, cs.y, w, cs.height, cs);
+      const [x1] = api.coord([api.value(2), 0]);
+      const col = clip(x0, cs.y, x1 - x0, cs.height, cs);
       if (!col) return null;
-      const band = clip(x0, y75, w, Math.max(1, y25 - y75), cs);
-      const bar = clip(x0, yMean, w, y0 - yMean, cs);
+      const peak = peaks.get(api.value(6));
+      const xc = (x0 + x1) / 2;
+      const inside = xc >= cs.x && xc <= cs.x + cs.width;
       return {
         type: "group",
         children: [
-          { type: "rect", shape: col, style: { fill: "rgba(0,0,0,0)" } },
-          ...(band ? [{ type: "rect", shape: band, style: { fill: "rgba(255,169,77,0.16)" } }] : []),
-          ...(bar ? [{ type: "rect", shape: bar, style: { fill: "rgba(255,169,77,0.55)" } }] : []),
-          ...(bar ? [{ type: "line", shape: { x1: bar.x, y1: yMean, x2: bar.x + bar.width, y2: yMean }, style: { stroke: C.damage, lineWidth: 1.5 } }] : []),
+          { type: "rect", shape: col, style: { fill: peak ? "rgba(255,169,77,0.10)" : "rgba(0,0,0,0)" } },
+          ...(peak && inside
+            ? [
+                { type: "circle", shape: { cx: xc, cy: yMean, r: 6.5 }, style: { fill: C.damage, stroke: C.bg, lineWidth: 1.5 } },
+                {
+                  type: "text",
+                  style: { text: String(peak), x: xc, y: yMean, align: "center", verticalAlign: "middle", fill: C.bg, fontSize: 9, fontWeight: "bold" },
+                },
+              ]
+            : []),
         ],
       };
     },
@@ -484,12 +603,13 @@ function damageSeries(damage: DamageBin[]) {
 
 function damageTooltip(x: ChartInput, v: number[]): string {
   const axis = x.heatmap.axis;
-  const [from, mean, to, p25, p75, kills] = v as [number, number, number, number, number, number];
+  const [from, mean, to, p25, p75, kills, bin] = v as [number, number, number, number, number, number, number];
+  const peak = damagePeaks(x.damage ?? []).findIndex((d) => d.bin === bin) + 1;
   const near = usesNear(x.tracks, from, to, axis.nearWindow)
     .map((u) => `${ordinal(u.nth)} ${esc(u.name)} ≈ ${axis.fmtLong(u.median)}`)
     .join("<br/>");
   return (
-    `<b style="color:${C.damage}">Raid damage taken</b><br/>` +
+    `<b style="color:${C.damage}">Raid damage taken</b>${peak ? ` · <b>peak ${peak}</b>` : ""}<br/>` +
     `${axis.fmtLong(from)} – ${axis.fmt(to)}: <b>${fmtDps(mean)}/s</b> on average<br/>` +
     `<span style="color:${C.muted}">p25–p75 ${fmtDps(p25)}–${fmtDps(p75)}/s · ${kills} kills</span>` +
     (near ? `<div style="margin-top:6px;color:${C.boss}">Boss (±5 s):<br/>${near}</div>` : "")
@@ -549,6 +669,51 @@ export function killMarksPatch(x: ChartInput, kill: number | null) {
       { id: "killMarks", data },
     ],
   };
+}
+
+/** Option patch (merge mode): dashed guides at every use of one boss ability track, or none. */
+export function guidesPatch(x: ChartInput, track: number | null) {
+  const t = track == null ? null : x.tracks[track];
+  return { series: [{ id: "guides", data: t ? t.uses.map((u) => [u.median]) : [] }] };
+}
+
+/** What the user clicked in the heatmap: a CD (label) or a CD in one bin (cell, with the kills that used it there). */
+export interface ChartSelection {
+  spellIdx: number;
+  bin: number | null;
+  kills: number[] | null;
+}
+
+/** Option patch (merge mode): outline of the selected heatmap cell, or none. */
+export function selectionPatch(x: ChartInput, sel: ChartSelection | null) {
+  const row = sel ? x.heatmap.rows.findIndex((r) => r.spellIdx === sel.spellIdx) : -1;
+  const bin = sel?.bin != null ? x.heatmap.axis.bins[sel.bin] : undefined;
+  return { series: [{ id: "selCell", data: row >= 0 && bin ? [[bin.from, row, bin.to]] : [] }] };
+}
+
+/** Selection for a click on the chart (heatmap cell or heatmap label), or undefined when the click is elsewhere. */
+export function selectionAt(x: ChartInput, p: { componentType: string; seriesName?: string; yAxisIndex?: number; value?: unknown }): ChartSelection | undefined {
+  if (p.componentType === "series" && p.seriesName === "heatmap" && Array.isArray(p.value)) {
+    const [, ri, , , bin] = p.value as number[];
+    const row = x.heatmap.rows[ri!];
+    const cell = row?.cells.find((c) => c.bin === bin);
+    return row && cell ? { spellIdx: row.spellIdx, bin: bin!, kills: cell.kills } : undefined;
+  }
+  if (p.componentType === "yAxis" && p.yAxisIndex === 2) {
+    const row = x.heatmap.rows.find((r) => rowLabel(r) === String(p.value));
+    return row ? { spellIdx: row.spellIdx, bin: null, kills: null } : undefined;
+  }
+  return undefined;
+}
+
+/** Boss track under the pointer (its dots or its label), or null. */
+export function trackAt(x: ChartInput, p: { componentType: string; seriesName?: string; yAxisIndex?: number; value?: unknown }): number | null {
+  if (p.componentType === "series" && p.seriesName === "boss" && Array.isArray(p.value)) return (p.value as number[])[1] ?? null;
+  if (p.componentType === "yAxis" && p.yAxisIndex === 1) {
+    const i = x.tracks.findIndex((t) => t.name === String(p.value));
+    return i >= 0 ? i : null;
+  }
+  return null;
 }
 
 /** Hover text for the y-axis labels (heatmap icons and boss abilities), keyed by category value. */

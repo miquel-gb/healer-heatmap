@@ -1,5 +1,5 @@
 import { Button, Group, Table, Text, Title } from "@mantine/core";
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import type { Association, CdAssociation } from "../../shared/analysis";
 import { ordinal } from "../../shared/timeline";
 
@@ -52,6 +52,18 @@ export function AssociationTable({ rows, selected, onSelect, iconOf, beforeS, af
     return [...m];
   }, [rows]);
   const [closed, setClosed] = useState<ReadonlySet<string>>(new Set());
+  // A CD selected elsewhere (heatmap, strip plot) opens its class group
+  useEffect(() => {
+    const row = rows.find((x) => x.spellIdx === selected);
+    if (!row) return;
+    const cls = classOf(row.spec);
+    setClosed((s) => {
+      if (!s.has(cls)) return s;
+      const n = new Set(s);
+      n.delete(cls);
+      return n;
+    });
+  }, [selected, rows]);
   const toggle = (c: string) =>
     setClosed((s) => {
       const n = new Set(s);

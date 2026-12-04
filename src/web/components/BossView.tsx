@@ -1,5 +1,5 @@
 import { Alert, Anchor, Badge, Button, Checkbox, Code, Group, Paper, Stack, Table, Text, Title } from "@mantine/core";
-import { Fragment, type ReactNode, useMemo, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useMemo, useState } from "react";
 import { cdAssociations, DEFAULT_ASSOC_WINDOW } from "../../shared/analysis";
 import type { BossResponse } from "../../shared/schema";
 import { buildTimeAxis, type TimeMode } from "../../shared/timeAxis";
@@ -12,6 +12,8 @@ import { AssociationTable } from "./AssociationTable";
 import { PlanPanel } from "./PlanPanel";
 import { StripPlot } from "./StripPlot";
 import { TimelineChart } from "./TimelineChart";
+import type { ChartSelection } from "../chartOption";
+import { SpellIcon } from "./AssociationTable";
 
 const MODE_HINT: Record<TimeMode, string> = {
   absolute: "Time since the pull; phase bands at their median start (shade = p25–p75)",
@@ -33,6 +35,8 @@ export function BossView({ r, savedAt, binS, order, timeMode, layout, onIncludeM
   const [showHidden, setShowHidden] = useState(false);
   const [showDamage, setShowDamage] = useState(true);
   const [hoverKill, setHoverKill] = useState<number | null>(null);
+  const [selection, setSelection] = useState<ChartSelection | null>(null);
+  const [onlySelected, setOnlySelected] = useState(false);
   const [stripSpell, setStripSpell] = useState<number | null>(null);
   const [stripAbility, setStripAbility] = useState<number | null | undefined>(undefined);
   const axis = useMemo(() => buildTimeAxis(r, timeMode, binS), [r, timeMode, binS]);
@@ -44,6 +48,12 @@ export function BossView({ r, savedAt, binS, order, timeMode, layout, onIncludeM
   const damage = useMemo(() => (showDamage && withDamage ? damageCurve(r, axis) : []), [r, axis, showDamage, withDamage]);
   const chartInput = useMemo(() => ({ r, heatmap, phases, tracks, damage }), [r, heatmap, phases, tracks, damage]);
   const kills = useMemo(() => orderKills(r, order), [r, order]);
+  // A clicked cell belongs to one axis: a new axis keeps only the selected CD
+  useEffect(() => setSelection((s) => (s && s.bin != null ? { spellIdx: s.spellIdx, bin: null, kills: null } : s)), [axis]);
+  useEffect(() => setSelection(null), [r]);
+  const selKills = useMemo(() => new Set(selection?.kills ?? []), [selection]);
+  const selBin = selection?.bin != null ? axis.bins[selection.bin] : undefined;
+  const shownKills = onlySelected && selection?.kills ? kills.filter((i) => selKills.has(i)) : kills;
 
   // Boss abilities that happened in these kills and are shown
   const shownAbilities = useMemo(() => {
@@ -69,9 +79,19 @@ export function BossView({ r, savedAt, binS, order, timeMode, layout, onIncludeM
     timeline: n > 0 && (
       <Paper p="md" withBorder>
         <Text size="xs" c="dimmed" mb={4}>
-          {MODE_HINT[timeMode]} · colour = % of kills that used the CD in that window · numbers on red dots = 1st, 2nd… use · scroll to zoom
+          {MODE_HINT[timeMode]} · colour = % of kills that used the CD in that window · numbers on red dots = 1st, 2nd… use · hover a boss
+          ability to see its uses across the chart · click a cell to select its kills · scroll to zoom
         </Text>
-        <TimelineChart input={chartInput} hoverKill={hoverKill} />
+        <TimelineChart
+          input={chartInput}
+          hoverKill={hoverKill}
+          selection={selection}
+          onSelect={(sel) => {
+            setSelection(sel);
+            setStripSpell(sel?.spellIdx ?? null);
+            setStripAbility(undefined);
+          }}
+        />
       </Paper>
     ),
     assoc: n > 0 && (
@@ -83,6 +103,7 @@ export function BossView({ r, savedAt, binS, order, timeMode, layout, onIncludeM
           beforeS={DEFAULT_ASSOC_WINDOW.beforeMs / 1000}
           afterS={DEFAULT_ASSOC_WINDOW.afterMs / 1000}
           onSelect={(row) => {
+            setSelection({ spellIdx: row.spellIdx, bin: null, kills: null });
             setStripSpell(row.spellIdx);
             setStripAbility(row.top[0]?.abilityIdx ?? null);
           }}
@@ -106,6 +127,7 @@ export function BossView({ r, savedAt, binS, order, timeMode, layout, onIncludeM
           spellIdx={spell}
           abilityIdx={ability}
           onSpell={(i) => {
+            setSelection({ spellIdx: i, bin: null, kills: null });
             setStripSpell(i);
             setStripAbility(undefined);
           }}
@@ -120,13 +142,28 @@ export function BossView({ r, savedAt, binS, order, timeMode, layout, onIncludeM
             Kills {order === "date" ? "(by date, oldest first)" : "(by ranking)"}
           </Title>
           <Text size="xs" c="dimmed">
-            Hover a kill to mark its casts on the heatmap (yellow dots)
+            Hover a kill to mark its casts on the heatmap (yellow dots) · click a heatmap cell to find its kills
           </Text>
         </Group>
         {order === "date" && (
           <Text size="xs" c="dimmed" mb={4}>
             Best kill of each guild, ordered by date — not the first kills in the world.
           </Text>
+        )}
+        {selection?.kills && selBin && (
+          <Alert color="yellow" variant="light" p={6} mb={6}>
+            <Group gap="sm" wrap="nowrap">
+              <SpellIcon url={abilityIconUrl(r.spells[selection.spellIdx]?.icon)} />
+              <Text size="xs">
+                <b>{r.spells[selection.spellIdx]?.name}</b> at {axis.fmtLong(selBin.from)} – {axis.fmt(selBin.to)}: used in{" "}
+                <b>{selection.kills.length}</b> kills (highlighted)
+              </Text>
+              <Checkbox size="xs" label="Only these" checked={onlySelected} onChange={(e) => setOnlySelected(e.currentTarget.checked)} />
+              <Button size="compact-xs" variant="subtle" color="gray" ml="auto" onClick={() => setSelection(null)}>
+                Clear
+              </Button>
+            </Group>
+          </Alert>
         )}
         <Table striped highlightOnHover verticalSpacing={4} fz="xs">
           <Table.Thead>
@@ -140,12 +177,12 @@ export function BossView({ r, savedAt, binS, order, timeMode, layout, onIncludeM
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
-            {kills.map((i) => {
+            {shownKills.map((i) => {
               const k = r.kills[i]!;
               return (
                 <Table.Tr
                   key={`${k.code}-${k.fid}`}
-                  className={hoverKill === i ? "kill-hover" : undefined}
+                  className={[hoverKill === i && "kill-hover", selKills.has(i) && "kill-selected"].filter(Boolean).join(" ") || undefined}
                   onMouseEnter={() => setHoverKill(i)}
                   onMouseLeave={() => setHoverKill((h) => (h === i ? null : h))}
                 >

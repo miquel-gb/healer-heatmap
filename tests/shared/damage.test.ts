@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { damageCurve, fmtDps, killsWithDamage } from "../../src/shared/damage";
+import { damageCurve, damagePeaks, fmtDps, killsWithDamage, type DamageBin } from "../../src/shared/damage";
 import { buildTimeAxis } from "../../src/shared/timeAxis";
 import { resp } from "../helpers/bossResponse";
 
@@ -44,5 +44,24 @@ describe("damageCurve", () => {
 
   it("formats DTPS", () => {
     expect([fmtDps(1_234_567), fmtDps(12_345_678), fmtDps(850_400), fmtDps(12)]).toEqual(["1.23M", "12.3M", "850K", "12"]);
+  });
+});
+
+describe("damagePeaks", () => {
+  const curve = (means: number[], kills: number[] = means.map(() => 4)): DamageBin[] =>
+    means.map((mean, bin) => ({ bin, from: bin * 5, to: bin * 5 + 5, mean, p25: mean, p75: mean, kills: kills[bin]! }));
+
+  it("highest local maxima first, kept apart", () => {
+    //            0  1  2  3  4  5  6  7  8  9
+    const c = curve([1, 5, 2, 1, 9, 8, 1, 1, 4, 1]);
+    expect(damagePeaks(c, 5, 3).map((d) => d.bin)).toEqual([4, 1, 8]);
+    expect(damagePeaks(c, 2, 3).map((d) => d.bin)).toEqual([4, 1]);
+    expect(damagePeaks(c, 5, 4).map((d) => d.bin)).toEqual([4, 8]); // 1 is 3 bins from 4
+  });
+
+  it("ignores bins covered by few kills (the tail of one long kill)", () => {
+    const c = curve([1, 5, 2, 1, 20], [4, 4, 4, 4, 1]);
+    expect(damagePeaks(c).map((d) => d.bin)).toEqual([1]);
+    expect(damagePeaks([])).toEqual([]);
   });
 });

@@ -71,3 +71,25 @@ export function fmtDps(v: number): string {
   if (v >= 1e3) return `${Math.round(v / 1e3)}K`;
   return String(Math.round(v));
 }
+
+/**
+ * The `n` highest local maxima of the mean curve, at least `minGap` bins
+ * apart (highest first). Only bins covered by at least half of the kills
+ * with a curve count, so a lone long kill does not make a "peak".
+ */
+export function damagePeaks(curve: readonly DamageBin[], n = 5, minGap = 3): DamageBin[] {
+  const most = Math.max(0, ...curve.map((d) => d.kills));
+  const ok = curve.filter((d) => d.kills * 2 >= most);
+  const isMax = (i: number) => {
+    const d = ok[i]!;
+    const prev = ok[i - 1];
+    const next = ok[i + 1];
+    return (!prev || prev.bin !== d.bin - 1 || prev.mean <= d.mean) && (!next || next.bin !== d.bin + 1 || next.mean < d.mean);
+  };
+  const out: DamageBin[] = [];
+  for (const d of ok.filter((_, i) => isMax(i)).sort((a, b) => b.mean - a.mean)) {
+    if (out.length >= n) break;
+    if (out.every((p) => Math.abs(p.bin - d.bin) >= minGap)) out.push(d);
+  }
+  return out;
+}

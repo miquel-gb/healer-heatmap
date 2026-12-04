@@ -1,7 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { buildTimeAxis } from "../../src/shared/timeAxis";
 import { abilityTracks, buildHeatmap, phaseBands } from "../../src/shared/timeline";
-import { chartLayout, specGroups, classOf, heatmapRowAt, killMarksPatch, rowHighlightPatch, shorten } from "../../src/web/chartOption";
+import {
+  chartLayout,
+  classOf,
+  guidesPatch,
+  heatmapRowAt,
+  killMarksPatch,
+  rowHighlightPatch,
+  rowLabel,
+  selectionAt,
+  selectionPatch,
+  shorten,
+  specGroups,
+  trackAt,
+} from "../../src/web/chartOption";
 import { resp } from "../helpers/bossResponse";
 
 function input() {
@@ -59,5 +72,34 @@ describe("damage track", () => {
     expect(opt.series.at(-1)).toMatchObject({ id: "damage", xAxisIndex: 3 });
     // series indices before it are unchanged (visualMap targets series 2 = heatmap)
     expect((opt.series[2] as { name?: string }).name).toBe("heatmap");
+  });
+});
+
+describe("linked selection and guides", () => {
+  it("a heatmap cell click selects the CD, the bin and its kills; a label click only the CD", () => {
+    const x = input();
+    // row 0 = Aura Mastery, bin 2 (10–15 s): kills 0, 1, 2
+    expect(selectionAt(x, { componentType: "series", seriesName: "heatmap", value: [10_000, 0, 100, 15_000, 2] })).toEqual({
+      spellIdx: 0,
+      bin: 2,
+      kills: [0, 1, 2],
+    });
+    expect(selectionAt(x, { componentType: "yAxis", yAxisIndex: 2, value: rowLabel(x.heatmap.rows[1]!) })).toEqual({ spellIdx: 1, bin: null, kills: null });
+    expect(selectionAt(x, { componentType: "series", seriesName: "boss", value: [1, 0] })).toBeUndefined();
+  });
+  it("outlines the selected cell", () => {
+    const x = input();
+    expect(selectionPatch(x, { spellIdx: 0, bin: 2, kills: [0] }).series[0]!.data).toEqual([[10_000, 0, 15_000]]);
+    expect(selectionPatch(x, { spellIdx: 0, bin: null, kills: null }).series[0]!.data).toEqual([]);
+    expect(selectionPatch(x, null).series[0]!.data).toEqual([]);
+  });
+  it("hovering a boss ability (dot or label) draws a guide at each of its uses", () => {
+    const x = input();
+    const nova = x.tracks.findIndex((t) => t.name === "Nova");
+    expect(trackAt(x, { componentType: "series", seriesName: "boss", value: [11_000, nova] })).toBe(nova);
+    expect(trackAt(x, { componentType: "yAxis", yAxisIndex: 1, value: "Nova" })).toBe(nova);
+    expect(trackAt(x, { componentType: "yAxis", yAxisIndex: 2, value: "Nova" })).toBeNull();
+    expect(guidesPatch(x, nova).series[0]!.data).toEqual(x.tracks[nova]!.uses.map((u) => [u.median]));
+    expect(guidesPatch(x, null).series[0]!.data).toEqual([]);
   });
 });

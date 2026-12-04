@@ -101,3 +101,5 @@ body { margin: 0; }
 .spec-icon { border-radius: 4px; flex: none; display: block; }
 .spec-icon.off { filter: grayscale(0.6) brightness(0.75); }
 table tr.kill-hover td { background: rgba(255, 212, 59, 0.1); }
+table tr.kill-selected td { background: rgba(255, 212, 59, 0.06); }
+table tr.kill-selected td:first-child { box-shadow: inset 3px 0 0 #ffd43b; }
